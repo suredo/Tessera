@@ -9,6 +9,7 @@ import {
   type ConnectionInput,
 } from "@tessera/contracts";
 import { useId, useState } from "react";
+import { shortDate } from "./dates.ts";
 import { HostIcon } from "./HostIcon.tsx";
 import { t } from "./i18n/translate.ts";
 
@@ -17,12 +18,6 @@ import { t } from "./i18n/translate.ts";
 // it, its addresses and how its key is sent, in three plain choices with a header first; removing
 // one is confirmed, since its key goes with it. The form checks what it can in plain words before
 // asking the host, which checks it all again (CON-01).
-
-// The day it was added as the drawer says a day: "Nov 12", with the year only when not this year.
-const thisYear = new Intl.DateTimeFormat("en", { month: "short", day: "numeric" });
-const otherYear = new Intl.DateTimeFormat("en", { dateStyle: "medium" });
-const addedDay = (when: Date, now = new Date()) =>
-  (when.getFullYear() === now.getFullYear() ? thisYear : otherYear).format(when);
 
 type KeyWay = "none" | "header" | "query";
 
@@ -334,7 +329,7 @@ export function Connections({ connections, onAdd, onRemove, adding = false }: Pr
                 {[
                   ...connection.origins,
                   keyText(connection),
-                  t("connections.added", { date: addedDay(new Date(connection.addedAt)) }),
+                  t("connections.added", { date: shortDate(new Date(connection.addedAt)) }),
                 ].join(" · ")}
               </p>
             </div>

@@ -20,7 +20,8 @@ import {
 import { addConnection } from "../../server/src/connections/index.ts";
 import { createScriptedProvider, ProviderError } from "../../server/src/providers/index.ts";
 import { addToChat } from "../../server/src/chat/chat.ts";
-import { listWorkspaces } from "../../server/src/workspaces/index.ts";
+import { deleteSavedTool, deleteWorkspace } from "../../server/src/trash/index.ts";
+import { listWorkspaces, saveTool } from "../../server/src/workspaces/index.ts";
 import { seedSamples } from "../../../scripts/seed.ts";
 
 const root = path.join(path.dirname(fileURLToPath(import.meta.url)), "..", "..", "..");
@@ -42,9 +43,9 @@ type State = {
   reach(page: Page): Promise<void>;
   /**
    * The Tessera it needs: the one with the samples, an empty one, one whose setup fails, one whose
-   * model never answers, or one set up as l-settings shows.
+   * model never answers, one set up as l-settings shows, or one with p-trash's trash.
    */
-  app?: "samples" | "empty" | "notReady" | "working" | "settings";
+  app?: "samples" | "empty" | "notReady" | "working" | "settings" | "trash";
 };
 
 async function openTool(page: Page, name = LIST) {
@@ -68,6 +69,15 @@ async function openSettings(page: Page) {
   await openAppSection(page, en["nav.settings"]);
   await page.getByRole("button", { name: en["setup.probe.run"] }).click();
   await page.getByText(/^The model answered/).waitFor();
+}
+
+/** The trash, from the first run's link, as p-trash shows it. */
+async function openTrash(page: Page) {
+  await openAppSection(page, en["nav.trash"]);
+  await page
+    .getByRole("button", { name: /^Restore / })
+    .first()
+    .waitFor();
 }
 
 /** The mockup states of docs/roadmap/ui-redesign.md, at the widths the browser tests use. */
@@ -148,6 +158,14 @@ const STATES: State[] = [
     viewport: PHONE,
     app: "settings",
     reach: openSettings,
+  },
+  { id: "p-trash", title: "Trash", viewport: DESKTOP, app: "trash", reach: openTrash },
+  {
+    id: "q-trash-mobile",
+    title: "Trash on a phone",
+    viewport: PHONE,
+    app: "trash",
+    reach: openTrash,
   },
   {
     id: "f-mobile-chat",
@@ -455,6 +473,15 @@ addConnection(settings.folder, {
   auth: { kind: "none" },
   key: null,
 });
+// The trash as p-trash shows it: a workspace with a saved tool made from it, a workspace alone and
+// a saved tool, deleted oldest first so the newest comes first.
+const trashed = await startApp();
+const calendar = workspaceWith(trashed.folder, "Calendar", testTool("Calendar"));
+deleteSavedTool(trashed.folder, saveTool(trashed.folder, calendar, "Calendar").id);
+deleteWorkspace(trashed.folder, workspaceWith(trashed.folder, "Old budget", testTool("Budget")));
+const kanban = workspaceWith(trashed.folder, "Kanban board", testTool("Kanban"));
+saveTool(trashed.folder, kanban, "Kanban board");
+deleteWorkspace(trashed.folder, kanban);
 let failed = false;
 // The app and its temporary folder are removed however the run ends, even when Chrome doesn't
 // start or doesn't close.
@@ -477,8 +504,9 @@ try {
   try {
     for (const state of STATES.filter((s) => !wanted.length || wanted.includes(s.id))) {
       try {
-        const url = { empty, notReady, working, settings, samples: app }[state.app ?? "samples"]
-          .url;
+        const url = { empty, notReady, working, settings, trash: trashed, samples: app }[
+          state.app ?? "samples"
+        ].url;
         await shoot(browser, state, url);
       } catch (error) {
         failed = true;
@@ -496,6 +524,7 @@ try {
     notReady.close(),
     working.close(),
     settings.close(),
+    trashed.close(),
   ]);
 }
 // Everything is closed; a timer the cancelled request left would otherwise keep the run open.

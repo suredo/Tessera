@@ -14,6 +14,8 @@
   --host-drawer: #fafcf7;
   --host-bubble: #eaf0e3;
   --host-row: #e4edd9;
+  /* What can't be undone, such as emptying the trash: about 7:1 on the page (A102). */
+  --host-danger: #9b3028;
 }
 
 html {
@@ -624,8 +626,7 @@ button.primary {
   min-width: 0;
 }
 
-.library,
-.trash {
+.library {
   max-width: 48rem;
 }
 .library > label {
@@ -638,7 +639,6 @@ button.primary {
   box-sizing: border-box;
 }
 .library ul,
-.trash > ul,
 .trash .confirm ul {
   list-style: none;
   margin: var(--ui-space-4) 0 0;
@@ -646,15 +646,13 @@ button.primary {
   display: grid;
   gap: var(--ui-space-3);
 }
-.saved-tool,
-.trash-entry {
+.saved-tool {
   border: 1px solid var(--ui-divider);
   border-radius: var(--ui-radius-panel);
   padding: var(--ui-space-3);
   background: var(--ui-surface);
 }
-.saved-tool h3,
-.trash-entry h3 {
+.saved-tool h3 {
   font-size: var(--ui-size-section);
   font-weight: 600;
   margin: 0;
@@ -662,8 +660,7 @@ button.primary {
 .saved-tool .description {
   margin: var(--ui-space-1) 0 0;
 }
-.saved-tool .detail,
-.trash-entry .detail {
+.saved-tool .detail {
   margin: var(--ui-space-1) 0 0;
   font-size: var(--ui-size-secondary);
   color: var(--ui-text-secondary);
@@ -853,13 +850,6 @@ button.primary {
 .history .confirm li,
 .trash .confirm li {
   overflow-wrap: anywhere;
-}
-.trash-entry button,
-.trash > button {
-  margin-top: var(--ui-space-2);
-}
-.trash > button {
-  margin-top: var(--ui-space-4);
 }
 
 /* Importing from a file (APP-06): in the drawer and on the first-run screen, a row whose label
@@ -2110,4 +2100,131 @@ button.primary {
   .this-computer dd {
     margin-bottom: 10px;
   }
+}
+
+/* My tools and Trash (A102, n-library, p-trash): one column under the page's header, one list
+   with a line between rows, each row's name, kind and dates on the left and its text actions on
+   the right; on a phone the actions go under the words. */
+.app > main.list-main {
+  width: 100%;
+  max-width: 57.5rem;
+  box-sizing: border-box;
+  margin: 0 auto;
+  padding: 2.25rem 1.5rem 4rem;
+  overflow-wrap: anywhere;
+}
+.list-intro,
+.list-empty {
+  margin: 0;
+  font-size: 0.9375rem;
+  color: var(--ui-text-secondary);
+}
+.list-empty {
+  margin-top: 1.5rem;
+}
+.list-rows {
+  list-style: none;
+  margin: 1.5rem 0 0;
+  padding: 0;
+  border-top: 1px solid var(--host-line);
+}
+.list-rows > li {
+  display: flex;
+  gap: 20px;
+  align-items: center;
+  padding: 16px 0;
+  border-bottom: 1px solid var(--host-line);
+}
+.list-rows > li > div:first-child {
+  flex: 1;
+  min-width: 0;
+}
+.list-rows h2 {
+  margin: 0;
+  font-size: 1rem;
+  font-weight: 600;
+}
+.list-rows p {
+  margin: 2px 0 0;
+  font-size: 0.875rem;
+}
+.list-rows .list-meta {
+  margin-top: 4px;
+  font-size: 0.8125rem;
+  color: var(--ui-text-secondary);
+}
+.list-actions {
+  display: flex;
+  flex-shrink: 0;
+  align-items: center;
+  gap: 4px;
+}
+.list-actions button,
+.list-foot button {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  min-height: 44px;
+  padding: 0 12px;
+  border: 0;
+  border-radius: 8px;
+  background: transparent;
+  font-size: 0.875rem;
+}
+.list-actions button:hover,
+.list-foot button:hover {
+  background: var(--host-bubble);
+}
+.list-foot {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  gap: 16px;
+  margin-top: 20px;
+}
+.list-foot p {
+  margin: 0;
+  font-size: 0.8125rem;
+  color: var(--ui-text-secondary);
+}
+.list-foot button {
+  margin-right: -12px;
+  text-decoration: underline;
+  text-underline-offset: 3px;
+}
+.list-foot .danger {
+  color: var(--host-danger);
+}
+.list-page .confirm h2 {
+  margin: 0 0 var(--ui-space-2);
+  font-size: 1rem;
+}
+@media (max-width: 40rem) {
+  .app > main.list-main {
+    padding: 1.25rem 16px 3rem;
+  }
+  .list-rows > li {
+    flex-wrap: wrap;
+    gap: 8px;
+  }
+  .list-rows > li > div:first-child {
+    flex-basis: 100%;
+  }
+  .list-actions {
+    margin-left: -12px;
+  }
+  .list-foot {
+    flex-direction: column;
+    align-items: flex-start;
+    gap: 4px;
+  }
+  .list-foot button {
+    margin: 0 0 0 -12px;
+  }
+}
+/* Settings, My tools and Trash are on the sage page, with or without workspaces (l-settings,
+   p-trash). */
+.app:has(> main.settings),
+.app:has(> main.list-main) {
+  background: var(--host-page);
 }

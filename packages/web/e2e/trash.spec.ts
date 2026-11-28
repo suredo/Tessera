@@ -6,6 +6,7 @@ import {
 import { expect, test, type Page } from "@playwright/test";
 import { deleteSavedTool, deleteWorkspace } from "../../server/src/trash/index.ts";
 import { saveTool } from "../../server/src/workspaces/index.ts";
+import { shortDate } from "../src/dates.ts";
 import { en } from "../src/i18n/en.ts";
 import { startApp, testTool, workspaceWith, type AppHost } from "./support/app-host.ts";
 
@@ -66,9 +67,9 @@ test("APP-08: the trash lists what was deleted and when it goes, and restores ea
   await expect(entry(page, workspace)).toContainText(en["trash.workspace"]);
   await expect(entry(page, tool)).toContainText(en["trash.savedTool"]);
   // Deleted today, and gone for good 30 days later (DATA-09).
-  const day = new Intl.DateTimeFormat("en", { dateStyle: "medium" });
-  const deleted = day.format(new Date());
-  const removed = day.format(new Date(Date.now() + 30 * 24 * 60 * 60 * 1000));
+  // Said short, as the redesign's pages say a day: "Nov 12", with a year only when not this one.
+  const deleted = shortDate(new Date());
+  const removed = shortDate(new Date(Date.now() + 30 * 24 * 60 * 60 * 1000));
   await expect(entry(page, workspace)).toContainText(
     `Deleted ${deleted} · Goes for good ${removed}`,
   );

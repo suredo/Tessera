@@ -2,6 +2,8 @@
 
 ## 2026-11-28
 
+* **Changed**: The [trash](code/web/package.md) follows the redesign's `p-trash` and `q-trash-mobile`: the page's header, one list with a line between rows, Restore with its icon, and the count with Empty the trash now under it; Settings and the trash are on the sage page with or without workspaces. A shared `shortDate` writes days the same in the drawer, Settings and the trash. `pnpm design:compare` gains both states. Slice 9a of [issue 442](https://github.com/suredo/Tessera/issues/442), compared under `ENG-32`. Recorded by `claude-code/claude-opus-5-5` at 2026-11-28T23:30:00Z.
+
 * **Changed**: The first run's first tool opens in Focus once it is ready, the conversation closed, as decision A100 says; the [web app](code/web/package.md) doc says so, and `e2e/request.spec.ts` checks it. The first-run header's title and the large field's text take the text's colour. The last of [issue 440](https://github.com/suredo/Tessera/issues/440), compared under `ENG-32`. Recorded by `claude-code/claude-opus-5-5` at 2026-11-28T21:40:00Z.
 
 ## 2026-11-27
