@@ -1,5 +1,6 @@
 import {
   openAppSection,
+  clickSavedToolAction,
   clickWorkspaceAction,
   openWorkspaces,
   closeWorkspaces,
@@ -105,7 +106,7 @@ test("APP-04: a saved tool shows when its tool was last updated, after it was sa
   expect(activateVersion(app.folder, workspaceId, better, revision).ok).toBe(true);
   await page.reload();
   await toLibrary(page);
-  await expect(entry(page, name)).toContainText(String(new Date().getFullYear()));
+  await expect(entry(page, name)).toContainText(en["library.updatedToday"]);
   await expect(entry(page, name)).not.toContainText("2020");
 });
 test("APP-04, DATA-07: Continue opens the linked workspace, and says which before", async ({
@@ -161,15 +162,12 @@ test("APP-04: Save as a new tool makes a separate entry with its own workspace",
   const { id, workspace, name } = savedTool();
   await page.goto(app.url);
   await toLibrary(page);
-  await entry(page, name)
-    .getByRole("button", { name: `Save ${name} as a new tool` })
-    .click();
+  await clickSavedToolAction(page, `Save ${name} as a new tool`);
   await library(page).getByLabel(en["library.newName"]).fill(`Party errands ${id}`);
   await library(page).getByRole("button", { name: en["library.confirm"], exact: true }).click();
   await expect(page.getByText(`Party errands ${id} is a new tool in My tools.`)).toBeVisible();
-  await expect(entry(page, `Party errands ${id}`)).toContainText(
-    `Continue opens Party errands ${id}`,
-  );
+  // Where Continue goes is said only when the workspace is named otherwise (A102).
+  await expect(entry(page, `Party errands ${id}`)).not.toContainText("Continue opens");
   await expect(entry(page, name)).toContainText(`Continue opens ${workspace}`);
 });
 
@@ -185,9 +183,7 @@ test("APP-04: a saved tool shows its description, search finds it, and the perso
   await library(page).getByLabel(en["library.search"]).fill(`around the house ${id}`);
   await expect(library(page).getByRole("listitem")).toHaveCount(1);
   await library(page).getByLabel(en["library.search"]).fill("");
-  await entry(page, name)
-    .getByRole("button", { name: `Change what ${name} says it does` })
-    .click();
+  await clickSavedToolAction(page, `Change what ${name} says it does`);
   const field = library(page).getByLabel(`What ${name} does`);
   await expect(field).toHaveValue(`Jobs around the house ${id}.`);
   await field.fill(`Weekend chores ${id}.`);
@@ -199,15 +195,16 @@ test("APP-04: a saved tool can be renamed and moved to the trash", async ({ page
   const { id, name } = savedTool();
   await page.goto(app.url);
   await toLibrary(page);
-  await library(page)
-    .getByRole("button", { name: `Rename ${name}`, exact: true })
-    .click();
+  await clickSavedToolAction(page, `Rename ${name}`);
+  // The form sits under the tool's words, which keep their width (A102, #450 review).
+  const heading = (await entry(page, name).getByRole("heading", { name }).boundingBox())!;
+  const form = (await library(page).getByLabel(`New name for ${name}`).boundingBox())!;
+  expect(form.y).toBeGreaterThan(heading.y + heading.height);
+  expect(heading.width).toBeGreaterThan(form.width / 2);
   await library(page).getByLabel(`New name for ${name}`).fill(`Chores ${id}`);
   await library(page).getByRole("button", { name: en["library.confirm"], exact: true }).click();
   await expect(entry(page, `Chores ${id}`)).toBeVisible();
-  await library(page)
-    .getByRole("button", { name: `Move Chores ${id} to the trash`, exact: true })
-    .click();
+  await clickSavedToolAction(page, `Move Chores ${id} to the trash`);
   await expect(
     page.getByText(`Chores ${id} is in the trash. You can restore it for 30 days.`),
   ).toBeVisible();

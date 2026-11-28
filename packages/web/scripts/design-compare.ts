@@ -21,7 +21,7 @@ import { addConnection } from "../../server/src/connections/index.ts";
 import { createScriptedProvider, ProviderError } from "../../server/src/providers/index.ts";
 import { addToChat } from "../../server/src/chat/chat.ts";
 import { deleteSavedTool, deleteWorkspace } from "../../server/src/trash/index.ts";
-import { listWorkspaces, saveTool } from "../../server/src/workspaces/index.ts";
+import { describeSavedTool, listWorkspaces, saveTool } from "../../server/src/workspaces/index.ts";
 import { seedSamples } from "../../../scripts/seed.ts";
 
 const root = path.join(path.dirname(fileURLToPath(import.meta.url)), "..", "..", "..");
@@ -43,9 +43,9 @@ type State = {
   reach(page: Page): Promise<void>;
   /**
    * The Tessera it needs: the one with the samples, an empty one, one whose setup fails, one whose
-   * model never answers, one set up as l-settings shows, or one with p-trash's trash.
+   * model never answers, one set up as l-settings shows, one with p-trash's trash, or one with n-library's tools.
    */
-  app?: "samples" | "empty" | "notReady" | "working" | "settings" | "trash";
+  app?: "samples" | "empty" | "notReady" | "working" | "settings" | "trash" | "library";
 };
 
 async function openTool(page: Page, name = LIST) {
@@ -69,6 +69,12 @@ async function openSettings(page: Page) {
   await openAppSection(page, en["nav.settings"]);
   await page.getByRole("button", { name: en["setup.probe.run"] }).click();
   await page.getByText(/^The model answered/).waitFor();
+}
+
+/** My tools, from the drawer, as n-library shows it. */
+async function openLibrary(page: Page) {
+  await openAppSection(page, en["nav.library"]);
+  await page.getByRole("heading", { name: "Reading log" }).waitFor();
 }
 
 /** The trash, from the first run's link, as p-trash shows it. */
@@ -158,6 +164,24 @@ const STATES: State[] = [
     viewport: PHONE,
     app: "settings",
     reach: openSettings,
+  },
+  {
+    id: "n-library",
+    title: "My tools",
+    viewport: DESKTOP,
+    app: "library",
+    reach: async (page) => {
+      await openLibrary(page);
+      // The mockup shows Garden notes' More menu open.
+      await page.getByRole("button", { name: "Actions for Garden notes" }).click();
+    },
+  },
+  {
+    id: "o-library-mobile",
+    title: "My tools on a phone",
+    viewport: PHONE,
+    app: "library",
+    reach: openLibrary,
   },
   { id: "p-trash", title: "Trash", viewport: DESKTOP, app: "trash", reach: openTrash },
   {
@@ -482,6 +506,31 @@ deleteWorkspace(trashed.folder, workspaceWith(trashed.folder, "Old budget", test
 const kanban = workspaceWith(trashed.folder, "Kanban board", testTool("Kanban"));
 saveTool(trashed.folder, kanban, "Kanban board");
 deleteWorkspace(trashed.folder, kanban);
+// My tools as n-library shows it: four saved tools with their descriptions, one of them following
+// a workspace named otherwise. My tools lists them by name.
+const library = await startApp();
+const savedTools: [string, string, string][] = [
+  ["Reading log", "Reading log", "Books read this year, with a rating and a short note."],
+  [
+    "GDP 2026",
+    "Country GDP chart",
+    "Countries with their GDP, shown as a bar chart you can filter.",
+  ],
+  [
+    "Garden notes",
+    "Garden notes",
+    "Notes on what was planted where, with the date and how it grew.",
+  ],
+  ["Shopping list", "Shopping list", "A list to tick off at the store, grouped by aisle."],
+];
+for (const [workspace, name, description] of savedTools) {
+  const saved = saveTool(
+    library.folder,
+    workspaceWith(library.folder, workspace, testTool(name)),
+    name,
+  );
+  describeSavedTool(library.folder, saved.id, description);
+}
 let failed = false;
 // The app and its temporary folder are removed however the run ends, even when Chrome doesn't
 // start or doesn't close.
@@ -504,7 +553,7 @@ try {
   try {
     for (const state of STATES.filter((s) => !wanted.length || wanted.includes(s.id))) {
       try {
-        const url = { empty, notReady, working, settings, trash: trashed, samples: app }[
+        const url = { empty, notReady, working, settings, trash: trashed, library, samples: app }[
           state.app ?? "samples"
         ].url;
         await shoot(browser, state, url);
@@ -525,6 +574,7 @@ try {
     working.close(),
     settings.close(),
     trashed.close(),
+    library.close(),
   ]);
 }
 // Everything is closed; a timer the cancelled request left would otherwise keep the run open.

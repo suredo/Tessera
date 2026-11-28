@@ -1,4 +1,5 @@
 import {
+  clickSavedToolAction,
   selectWorkspace,
   openAppSection,
   clickWorkspaceAction,
@@ -214,10 +215,13 @@ test("APP-11: my tools and its forms have no violations, and nothing moves", asy
   await section(page, en["nav.library"]);
   await expect(page.getByRole("heading", { name: "Garden journal" })).toBeVisible();
   await check(page);
+  // Its More menu, open, is checked too.
+  await page.getByRole("button", { name: "Actions for Garden journal" }).click();
+  await check(page);
   await page.getByRole("button", { name: "Rename Garden journal" }).click();
   await check(page);
   await cancel(page);
-  await page.getByRole("button", { name: "Save Garden journal as a new tool" }).click();
+  await clickSavedToolAction(page, "Save Garden journal as a new tool");
   await expect(page.getByLabel(en["library.newName"])).toBeVisible();
   await check(page);
 });

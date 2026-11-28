@@ -626,44 +626,12 @@ button.primary {
   min-width: 0;
 }
 
-.library {
-  max-width: 48rem;
-}
-.library > label {
-  display: block;
-  margin-bottom: var(--ui-space-1);
-}
-.library > input {
-  width: 100%;
-  max-width: 24rem;
-  box-sizing: border-box;
-}
-.library ul,
 .trash .confirm ul {
   list-style: none;
   margin: var(--ui-space-4) 0 0;
   padding: 0;
   display: grid;
   gap: var(--ui-space-3);
-}
-.saved-tool {
-  border: 1px solid var(--ui-divider);
-  border-radius: var(--ui-radius-panel);
-  padding: var(--ui-space-3);
-  background: var(--ui-surface);
-}
-.saved-tool h3 {
-  font-size: var(--ui-size-section);
-  font-weight: 600;
-  margin: 0;
-}
-.saved-tool .description {
-  margin: var(--ui-space-1) 0 0;
-}
-.saved-tool .detail {
-  margin: var(--ui-space-1) 0 0;
-  font-size: var(--ui-size-secondary);
-  color: var(--ui-text-secondary);
 }
 
 /* The header, then the body: the questions, the status and the tool's frame. */
@@ -2227,4 +2195,86 @@ button.primary {
 .app:has(> main.settings),
 .app:has(> main.list-main) {
   background: var(--host-page);
+}
+
+/* My tools (A102, n-library, o-library-mobile): the intro and search on one line, then the list,
+   with Continue the strongest action and the rest in a More menu. */
+.list-top {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 16px;
+}
+.list-search {
+  position: relative;
+  flex-shrink: 0;
+  width: 300px;
+}
+.list-search svg {
+  position: absolute;
+  top: 12px;
+  left: 11px;
+  color: var(--ui-text-secondary);
+  pointer-events: none;
+}
+.list-search input {
+  box-sizing: border-box;
+  width: 100%;
+  height: 44px;
+  padding: 0 12px 0 39px;
+  border-radius: 7px;
+  font-size: 0.875rem;
+  background: var(--ui-surface);
+}
+.list-actions .list-continue {
+  font-weight: 600;
+  color: var(--ui-accent);
+}
+.list-actions .library-more {
+  width: 44px;
+  padding: 0;
+  justify-content: center;
+}
+.saved-tool {
+  anchor-scope: --library-more;
+}
+.library-more {
+  anchor-name: --library-more;
+}
+.library-menu {
+  position-anchor: --library-more;
+  top: anchor(bottom, 5rem);
+  right: anchor(right, 1rem);
+  left: auto;
+  width: 230px;
+}
+.library-menu hr {
+  margin: 5px 8px;
+  border: 0;
+  border-top: 1px solid var(--host-line);
+}
+.library-menu .danger {
+  color: var(--host-danger);
+}
+/* A naming or describing form takes the place of the actions, under the words, which keep their
+   own full row. */
+.list-rows > li:has(> .list-form) {
+  flex-wrap: wrap;
+}
+.list-rows > li:has(> .list-form) > div:first-child,
+.list-rows .list-form {
+  flex-basis: 100%;
+}
+@media (max-width: 40rem) {
+  .list-top {
+    flex-direction: column;
+    align-items: stretch;
+  }
+  .list-search {
+    width: auto;
+  }
+  /* With Continue first, the actions line up with the words, as in o-library-mobile. */
+  .list-actions:has(.list-continue) {
+    margin-left: 0;
+  }
 }
