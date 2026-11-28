@@ -800,14 +800,20 @@ export function App() {
   }
   return (
     <div className={view === "workspaces" ? "app" : "app one-section"}>
-      {view === "settings" || view === "trash" ? (
-        // Settings and the trash have the header of the redesign's pages: Workspaces, then the
-        // page's name (l-settings, p-trash).
+      {outsideChat(view) ? (
+        // Settings, the trash and My tools have the header of the redesign's pages: Workspaces,
+        // then the page's name (l-settings, p-trash, n-library).
         <header className="tool-header page-header">
           {drawerOpener}
           <div className="tool-heading">
             <h1 className="page-title">
-              {t(view === "settings" ? "nav.settings" : "trash.heading")}
+              {t(
+                view === "settings"
+                  ? "nav.settings"
+                  : view === "trash"
+                    ? "trash.heading"
+                    : "library.heading",
+              )}
             </h1>
             <p>{t("tool.kept")}</p>
           </div>
@@ -1015,7 +1021,7 @@ export function App() {
           )}
         </main>
       ) : (
-        <main>
+        <main className="list-main">
           <Library
             savedTools={savedTools}
             workspaces={workspaces}

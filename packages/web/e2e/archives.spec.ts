@@ -1,4 +1,5 @@
 import {
+  clickSavedToolAction,
   clickWorkspaceAction,
   openAppSection,
   openWorkspaces,
@@ -93,9 +94,7 @@ test("APP-06: a saved tool exports to a file named after it", async ({ page }) =
   saveTool(app.folder, workspaceWith(app.folder, `Plan ${id}`, testTool(`Plan ${id}`)), tool);
   await page.goto(app.url);
   await openAppSection(page, en["nav.library"]);
-  const file = await downloaded(page, () =>
-    page.getByRole("button", { name: `Export ${tool} to a file`, exact: true }).click(),
-  );
+  const file = await downloaded(page, () => clickSavedToolAction(page, `Export ${tool} to a file`));
   expect(file.name).toBe(`${tool} ${day}.tessera`);
 });
 

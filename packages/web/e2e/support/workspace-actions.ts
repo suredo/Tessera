@@ -34,6 +34,15 @@ export async function clickWorkspaceAction(page: Page, name: string | RegExp) {
   await drawer.getByRole("button", { name, exact: true }).click();
 }
 
+/** Clicks a saved tool's action on My tools, opening its row's More menu first when it is there. */
+export async function clickSavedToolAction(page: Page, name: string | RegExp) {
+  const hidden = page.getByRole("button", { name, exact: true, includeHidden: true });
+  if (!(await hidden.isVisible())) {
+    await hidden.locator("xpath=ancestor::li").locator(".library-more").click();
+  }
+  await page.getByRole("button", { name, exact: true }).click();
+}
+
 export async function selectWorkspace(page: Page, name: string) {
   const escaped = name.replace(/[.*+?^${}()|[\]\\]/g, "\\$&");
   await clickWorkspaceAction(page, new RegExp(`^(Open ${escaped}|${escaped}, open)$`));
