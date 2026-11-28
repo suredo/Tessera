@@ -188,6 +188,8 @@ export const en = {
   "trash.restore": "Restore",
   "trash.restoreLabel": "Restore {name}",
   "trash.restored": "{name} is back.",
+  "trash.countOne": "1 item",
+  "trash.count": "{count} items",
   "trash.emptyNow": "Empty the trash now",
   "trash.confirmHeading": "Empty the trash now?",
   "trash.confirmIntro": "These go for good, and can't be restored:",

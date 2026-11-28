@@ -800,12 +800,15 @@ export function App() {
   }
   return (
     <div className={view === "workspaces" ? "app" : "app one-section"}>
-      {view === "settings" ? (
-        // Settings has the header of the redesign's pages: Workspaces, then its name (l-settings).
+      {view === "settings" || view === "trash" ? (
+        // Settings and the trash have the header of the redesign's pages: Workspaces, then the
+        // page's name (l-settings, p-trash).
         <header className="tool-header page-header">
           {drawerOpener}
           <div className="tool-heading">
-            <h1 className="page-title">{t("nav.settings")}</h1>
+            <h1 className="page-title">
+              {t(view === "settings" ? "nav.settings" : "trash.heading")}
+            </h1>
             <p>{t("tool.kept")}</p>
           </div>
         </header>
@@ -977,7 +980,7 @@ export function App() {
           <ThisComputer report={setup} />
         </main>
       ) : view === "trash" ? (
-        <main>
+        <main className="list-main">
           {trash && (
             <Trash
               trash={trash}

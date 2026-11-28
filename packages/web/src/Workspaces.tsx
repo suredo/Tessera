@@ -1,5 +1,6 @@
 import type { SavedTool, Workspace } from "@tessera/contracts";
 import { useId, useState } from "react";
+import { shortDate } from "./dates.ts";
 import { HostIcon } from "./HostIcon.tsx";
 import { t } from "./i18n/translate.ts";
 import { NameForm } from "./NameForm.tsx";
@@ -9,13 +10,11 @@ import { NameForm } from "./NameForm.tsx";
 // to a file (APP-06) and deleting to the trash.
 
 const full = new Intl.DateTimeFormat("en", { dateStyle: "medium", timeStyle: "short" });
-const thisYear = new Intl.DateTimeFormat("en", { month: "short", day: "numeric" });
-const otherYear = new Intl.DateTimeFormat("en", { dateStyle: "medium" });
 
 /** When a workspace was last used, short as in the mockups: "Today", "Nov 12", or "Jan 1, 2020". */
 export function shortDay(day: Date, now = new Date()): string {
   if (day.toDateString() === now.toDateString()) return t("workspaces.today");
-  return (day.getFullYear() === now.getFullYear() ? thisYear : otherYear).format(day);
+  return shortDate(day, now);
 }
 
 type Editing = { id: string; kind: "rename" | "save" } | null;
