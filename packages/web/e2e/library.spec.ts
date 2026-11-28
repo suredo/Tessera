@@ -196,6 +196,11 @@ test("APP-04: a saved tool can be renamed and moved to the trash", async ({ page
   await page.goto(app.url);
   await toLibrary(page);
   await clickSavedToolAction(page, `Rename ${name}`);
+  // The form sits under the tool's words, which keep their width (A102, #450 review).
+  const heading = (await entry(page, name).getByRole("heading", { name }).boundingBox())!;
+  const form = (await library(page).getByLabel(`New name for ${name}`).boundingBox())!;
+  expect(form.y).toBeGreaterThan(heading.y + heading.height);
+  expect(heading.width).toBeGreaterThan(form.width / 2);
   await library(page).getByLabel(`New name for ${name}`).fill(`Chores ${id}`);
   await library(page).getByRole("button", { name: en["library.confirm"], exact: true }).click();
   await expect(entry(page, `Chores ${id}`)).toBeVisible();
