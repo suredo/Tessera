@@ -152,10 +152,15 @@ test("TEST-03, GEN-05, APP-05, UX-03: a request becomes a running tool, staged a
 }) => {
   await page.goto(app.url);
   await ask(page, "I need a shopping list with milk and eggs");
-  await expect(newestReply(page)).toContainText("Shopping list is ready. A list of what to buy.", {
-    timeout: 30_000,
-  });
+  // Asked from the first run, the tool opens in Focus once it is ready, the conversation closed;
+  // the reply is said and kept in the conversation (A100).
+  await expect(
+    page.getByRole("status").filter({ hasText: "Shopping list is ready. A list of what to buy." }),
+  ).toBeVisible({ timeout: 30_000 });
   await expect(toolText(page).getByRole("listitem")).toHaveText(["Milk", "Eggs"]);
+  await expect(page.getByRole("button", { name: en["chat.close"] })).toHaveCount(0);
+  await page.getByRole("button", { name: en["chat.open"], exact: true }).click();
+  await expect(newestReply(page)).toContainText("Shopping list is ready. A list of what to buy.");
   expect(listWorkspaces(app.folder).map((w) => w.title)).toEqual(["Shopping list"]);
   // The version keeps what it was made for and the checks it passed, in its history (APP-05).
   await openToolHistory(page);

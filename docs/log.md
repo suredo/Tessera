@@ -1,5 +1,9 @@
 # Documentation log
 
+## 2026-11-28
+
+* **Changed**: The first run's first tool opens in Focus once it is ready, the conversation closed, as decision A100 says; the [web app](code/web/package.md) doc says so, and `e2e/request.spec.ts` checks it. The first-run header's title and the large field's text take the text's colour. The last of [issue 440](https://github.com/suredo/Tessera/issues/440), compared under `ENG-32`. Recorded by `claude-code/claude-opus-5-5` at 2026-11-28T21:40:00Z.
+
 ## 2026-11-27
 
 * **Changed**: The [Settings page](code/web/package.md)'s sections follow the redesign's `l-settings` and `m-settings-mobile`: AI program, with each program a radio card, then Check again and Test with one request (costs one call), the probe's new name; Connections, one row each with Remove and Add a connection; and This computer, the data folder and Node.js, now a section of their own. `pnpm design:compare` gains both states, with a Tessera whose one-request test a script answers, so no model is called. The [setup check](code/server/setup.md) doc says Settings. Slice 8b of [issue 441](https://github.com/suredo/Tessera/issues/441), compared under `ENG-32`. After Codex's review, each program's whole card is its radio's label, as in the mockups. Recorded by `claude-code/claude-opus-5-5` at 2026-11-27T00:20:00Z.

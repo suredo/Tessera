@@ -1567,8 +1567,11 @@ button.primary {
   padding: 0 1.5rem;
   border-bottom: 1px solid var(--host-line);
 }
+/* The title is the text's colour, also where it is a paragraph (the first run, whose heading is
+   its invitation), never the line under it's secondary colour. */
 .page-header .page-title {
   margin: 0;
+  color: var(--ui-text);
   font-size: 1.1875rem;
   font-weight: 600;
   letter-spacing: -0.3px;
@@ -1646,8 +1649,13 @@ button.primary {
   border: 0;
   background: transparent;
   font: inherit;
+  color: inherit;
   line-height: 1.6;
   resize: none;
+}
+/* Off before setup or while Tessera works: paler, as in j-start-setup. */
+.ask-card textarea:disabled {
+  color: var(--ui-text-secondary);
 }
 .ask-card textarea:focus-visible {
   outline: none;

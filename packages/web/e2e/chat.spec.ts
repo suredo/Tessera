@@ -141,8 +141,12 @@ test("APP-03: the workspace a request made keeps its turn, there after a reload"
   await page.goto(app.url);
   await ask(page, "A page for my notes");
   const ready = "Notes is ready. A page for notes.";
+  // Made from the first run, the tool opens in Focus: the reply is said once, in the notice, and
+  // kept in its conversation (A100).
+  await expect(page.getByRole("status").filter({ hasText: ready })).toHaveCount(1);
+  await expect(page.getByRole("button", { name: en["chat.close"] })).toHaveCount(0);
+  await page.getByRole("button", { name: en["chat.open"] }).click();
   await expect(said(page)).toHaveText(["A page for my notes", ready]);
-  await expect(page.getByText(ready)).toHaveCount(1);
   await page.reload();
   await page.getByRole("button", { name: en["chat.open"] }).click();
   await expect(said(page)).toHaveText(["A page for my notes", ready]);

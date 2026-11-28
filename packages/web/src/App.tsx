@@ -484,6 +484,8 @@ export function App() {
     // request made or opened, such as a new tool's staged before its checks end, or else the one
     // open when it was sent (APP-03).
     const askedIn = openId;
+    // Asked from the first run: its tool opens in Focus once it is ready (A100).
+    const firstRun = askedIn === null && workspaces?.length === 0;
     let madeIn: string | null = null;
     const asked = chat.asking(askedIn, text);
     let replied = false;
@@ -546,7 +548,9 @@ export function App() {
       }
       if (outcome.openWorkspaceId) {
         open(outcome.openWorkspaceId);
-        setChatOpen(true);
+        // The first run's tool opens in Focus, the conversation closed; its reply is kept there and
+        // said in the notice. Changes waiting for review keep the conversation open (A100).
+        setChatOpen(!(firstRun && !owner.stopped && !outcome.dataOffer));
         setView("workspaces");
       }
       if (outcome.dataChanged || outcome.reloadData) {
