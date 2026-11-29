@@ -65,7 +65,7 @@ export type StagingOptions = {
 };
 
 export type StagingResult =
-  | { outcome: "activated"; workspace: Workspace; migrationCount: number }
+  | { outcome: "activated"; workspace: Workspace; version?: number; migrationCount: number }
   | { outcome: "check-failed"; check: string; reason: string }
   | { outcome: "refused"; reason: ActivationRefusal; message: string };
 
@@ -323,6 +323,11 @@ export async function stageCandidate(options: StagingOptions): Promise<StagingRe
     ...(!verdict && passed.includes("acceptance") ? { acceptanceChecked: true as const } : {}),
   });
   return reply.ok
-    ? { outcome: "activated", workspace: reply.workspace, migrationCount: reply.migrationCount }
+    ? {
+        outcome: "activated",
+        workspace: reply.workspace,
+        ...(reply.version ? { version: reply.version } : {}),
+        migrationCount: reply.migrationCount,
+      }
     : { outcome: "refused", reason: reply.reason, message: reply.message };
 }

@@ -87,6 +87,12 @@
           "additionalProperties": false,
           "description": "A workspace: one tool in use, its version history and its data (DATA-08)."
         },
+        "version": {
+          "description": "The number History gives the version this activation added, which the request's reply keeps (A107); absent when the version was already the current one, so nothing was added.",
+          "type": "integer",
+          "minimum": 1,
+          "maximum": 9007199254740991
+        },
         "migrationCount": {
           "type": "integer",
           "minimum": 0,

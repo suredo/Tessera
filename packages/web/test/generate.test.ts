@@ -445,6 +445,29 @@ describe("carrying out a request in the app (GEN-01, GEN-08)", () => {
     ]);
   });
 
+  it("A107: the outcome names the version its activation added, in its workspace, and none when nothing was added", async () => {
+    const workspaceId = candidate.kind === "candidate" ? candidate.workspaceId : "";
+    const added = deps(candidate, {
+      outcome: "activated",
+      workspace: {} as never,
+      version: 3,
+      migrationCount: 0,
+    });
+    expect(await carryOut("A shopping list", null, added.fake)).toMatchObject({
+      openWorkspaceId: workspaceId,
+      madeVersion: { workspaceId, number: 3 },
+    });
+    const same = deps(candidate, {
+      outcome: "activated",
+      workspace: {} as never,
+      migrationCount: 0,
+    });
+    expect(await carryOut("A shopping list", null, same.fake)).not.toHaveProperty("madeVersion");
+    // Refused at activation: nothing was added.
+    const refused = deps(candidate, { outcome: "refused", reason: "stale", message: "No." });
+    expect(await carryOut("A shopping list", null, refused.fake)).not.toHaveProperty("madeVersion");
+  });
+
   it("GEN-08: every answer and failure is said in plain words, with nothing staged", async () => {
     const cases: [GenerateReply, string][] = [
       [{ kind: "answer", answer: "clarify" }, en["request.clarify"]],

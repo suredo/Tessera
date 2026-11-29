@@ -108,7 +108,8 @@ describe("activating a tool version (DATA-10)", () => {
   it("migrates the data to the new version's shape, and commits code, shape and data together", async () => {
     const { folder, id, firstHash, secondHash } = await withFirstActive();
     const result = activateVersion(folder, id, secondHash, 1);
-    expect(result).toMatchObject({ ok: true, migrationCount: 1 });
+    // It names the version it added, as History numbers it (A107).
+    expect(result).toMatchObject({ ok: true, version: 2, migrationCount: 1 });
     expect(unit(folder, id)).toMatchObject({
       workspace: { currentVersion: secondHash, dataRevision: 2 },
       history: [firstHash, secondHash],
@@ -270,10 +271,10 @@ describe("activating a tool version (DATA-10)", () => {
   it("does nothing when the version is already the current one", async () => {
     const { folder, id, firstHash } = await withFirstActive();
     const before = unit(folder, id);
-    expect(activateVersion(folder, id, firstHash, 1)).toMatchObject({
-      ok: true,
-      migrationCount: 0,
-    });
+    const again = activateVersion(folder, id, firstHash, 1);
+    expect(again).toMatchObject({ ok: true, migrationCount: 0 });
+    // Nothing added, so no version to name (A107).
+    expect(again).not.toHaveProperty("version");
     expect(unit(folder, id)).toEqual(before);
     folder.close();
   });

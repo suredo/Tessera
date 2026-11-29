@@ -10,7 +10,7 @@ import { useEffect, useRef, useState } from "react";
 import { exportArchive, importArchive, saveFile } from "./archives.ts";
 import { Chat } from "./Chat.tsx";
 import { Connections } from "./Connections.tsx";
-import { newestVersion, useChat, type ShownMessage } from "./chat.ts";
+import { useChat, type ShownMessage } from "./chat.ts";
 import { ask, HostError, problemText } from "./host-api.ts";
 import { t } from "./i18n/translate.ts";
 import { History } from "./History.tsx";
@@ -541,16 +541,17 @@ export function App() {
     const firstRun = askedIn === null && workspaces?.length === 0;
     let madeIn: string | null = null;
     const asked = chat.asking(askedIn, text);
-    // The open workspace's newest version before the request: a newer one after it is the version
-    // its reply made, which the reply keeps (A107). A workspace the request made had none.
-    const before = newestVersion(askedIn);
     let replied = false;
-    const reply = (message: string, target: string | null = madeIn ?? askedIn) => {
+    // The reply keeps the version its request activated, in the workspace it is kept in (A107).
+    const reply = (
+      message: string,
+      target: string | null = madeIn ?? askedIn,
+      made?: RequestOutcome["madeVersion"],
+    ) => {
       if (replied) return;
       replied = true;
-      keeping.current = Promise.all([target === askedIn ? before : 0, newestVersion(target)])
-        .then(([was, now]) => chat.answered(asked, target, message, now > was ? now : undefined))
-        .catch(() => undefined);
+      const version = made && made.workspaceId === target ? made.number : undefined;
+      keeping.current = chat.answered(asked, target, message, version).catch(() => undefined);
       tellReply(message, target);
     };
     const owner = new RequestControl();
@@ -594,6 +595,7 @@ export function App() {
         reply(
           outcome.message || t("request.failedPlain"),
           outcome.openWorkspaceId ?? madeIn ?? askedIn,
+          outcome.madeVersion,
         );
         setSettled(true);
       }
@@ -622,6 +624,7 @@ export function App() {
       reply(
         outcome.message || t("request.failedPlain"),
         outcome.openWorkspaceId ?? madeIn ?? askedIn,
+        outcome.madeVersion,
       );
     } catch (error) {
       reply(
@@ -696,8 +699,6 @@ export function App() {
     setCancelProblem("");
     const { token, interfaceMessage, workspaceId: reviewed } = dataOffer;
     setDataOffer(undefined);
-    // An approved review can change the tool too: its reply keeps the version it made (A107).
-    const before = newestVersion(reviewed);
     try {
       const outcome = await confirmDataChoice(token, approve, interfaceMessage, owner ?? undefined);
       await (owner ? owner.wait(refresh()) : refresh()).catch(report);
@@ -710,13 +711,8 @@ export function App() {
         setToolChanges((n) => n + 1);
       }
       // The reviewed workspace's chat, though the person may have opened another meanwhile.
-      const target = outcome.openWorkspaceId ?? reviewed;
-      const [was, now] = await Promise.all([
-        target === reviewed ? before : 0,
-        newestVersion(target),
-      ]);
-      void chat.said(target, outcome.message, now > was ? now : undefined);
-      tellReply(outcome.message, target);
+      void chat.said(outcome.openWorkspaceId ?? reviewed, outcome.message);
+      tellReply(outcome.message, outcome.openWorkspaceId ?? reviewed);
     } finally {
       setRequesting(false);
       setSettledRequests((n) => n + 1);

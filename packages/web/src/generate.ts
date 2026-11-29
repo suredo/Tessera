@@ -105,6 +105,11 @@ export type RequestOutcome = {
   dataOffer?: Extract<GenerateReply, { kind: "data_confirmation" }> & { interfaceMessage?: string };
   /** A connection the request needs, for the person to add and go on, or not (A104). */
   connectionOffer?: ConnectionOffer;
+  /**
+   * The last version the request activated, and its workspace: what its reply keeps (A107). None
+   * when it activated nothing, or when it can't be known, such as a lost activation answer.
+   */
+  madeVersion?: { workspaceId: string; number: number };
 };
 
 /** Keep verified interface facts when later entries are refused, cancelled or uncertain. */
@@ -357,7 +362,10 @@ export async function carryOut(
   let addedLast = false;
   // A lost activation answer: the version may be active, so it is never said as not added.
   let uncertain = false;
-  const outcome = await loop();
+  // The last version activated, whatever happens after it (A107).
+  let madeVersion: RequestOutcome["madeVersion"];
+  const looped = await loop();
+  const outcome = madeVersion ? { ...looped, madeVersion } : looped;
   if (said.length === 0) return outcome;
   // The core and each feature already added stand; the one being added now is said as it went.
   const last = addedLast
@@ -397,6 +405,8 @@ export async function carryOut(
             return { message: t("request.activationUnknown"), reloadData: true };
           }
           if (staged.outcome === "activated") {
+            if (staged.version)
+              madeVersion = { workspaceId: reply.workspaceId, number: staged.version };
             if (reply.dataPending) {
               const interfaceMessage = withLeftOut(
                 t("request.edited", { name: reply.name, summary: reply.summary }),

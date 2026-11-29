@@ -43,20 +43,6 @@ export const shown = (state: State, workspaceId: string | null): ShownMessage[] 
   ...(state.local[key(workspaceId)] ?? []),
 ];
 
-/**
- * A workspace's newest version number, or 0 with none or when it can't be read: compared before
- * and after a request, it says whether the request made a version (A107).
- */
-export async function newestVersion(workspaceId: string | null): Promise<number> {
-  if (workspaceId === null) return 0;
-  try {
-    const { versions } = await ask("versions.list", { workspaceId });
-    return versions.reduce((most, version) => Math.max(most, version.index), 0);
-  } catch {
-    return 0;
-  }
-}
-
 /** A running request as the chat shows it, to take back when its reply comes. */
 export type Asked = { workspaceId: string | null; message: ShownMessage };
 
@@ -73,7 +59,7 @@ export type Chat = {
    */
   answered: (asked: Asked, target: string | null, reply: string, version?: number) => Promise<void>;
   /** A reply with no request of its own, such as a review's outcome, kept like a turn's. */
-  said: (target: string | null, reply: string, version?: number) => Promise<void>;
+  said: (target: string | null, reply: string) => Promise<void>;
 };
 
 // A version only in a workspace's chat; the empty screen's has none.
@@ -155,7 +141,6 @@ export function useChat(openId: string | null): Chat {
         ],
         asked,
       ),
-    said: (target, reply, version) =>
-      keep(target, [{ from: "tessera", text: fitted(reply), ...made(target, version) }]),
+    said: (target, reply) => keep(target, [{ from: "tessera", text: fitted(reply) }]),
   };
 }
