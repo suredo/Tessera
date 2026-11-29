@@ -245,10 +245,13 @@ export function App() {
   const [settled, setSettled] = useState(false);
   const [cancelProblem, setCancelProblem] = useState("");
   const [dataOffer, setDataOffer] = useState<RequestOutcome["dataOffer"]>();
-  // A connection the last request needs, with that request, to ask again once it is added (A104).
+  // A connection the last request needs, with that request and the workspace it was asked in (none
+  // on the first run), to ask again there once it is added (A104). It is offered only while that
+  // workspace is open, and goes when the person opens another (#455 review).
   const [connectionOffer, setConnectionOffer] = useState<{
     offer: NonNullable<RequestOutcome["connectionOffer"]>;
     request: string;
+    workspaceId: string | null;
   } | null>(null);
   // The last turn on its way to being kept: the next request waits for it, so the server reads it
   // as the conversation before that request (A62).
@@ -445,6 +448,7 @@ export function App() {
     if (id !== openId) {
       setChatOpen(false);
       setExpanded(false);
+      setConnectionOffer(null);
     }
     setOpenId(id);
     remember(id);
@@ -540,7 +544,7 @@ export function App() {
       );
       setDataOffer(owner.stopped ? undefined : outcome.dataOffer);
       if (outcome.connectionOffer && !owner.stopped) {
-        setConnectionOffer({ offer: outcome.connectionOffer, request: text });
+        setConnectionOffer({ offer: outcome.connectionOffer, request: text, workspaceId: askedIn });
       }
       // After Cancel the outcome is already known: say it now, not after the bounded refresh.
       if (owner.stopped && !outcome.savedToolId) {
@@ -611,7 +615,8 @@ export function App() {
   // Settings form's is, and the request is asked again (A104). A refusal is said, and the offer
   // stays for them to change.
   const addOfferedConnection = async (connection: ConnectionInput): Promise<boolean> => {
-    if (!connectionOffer) return false;
+    // Only where it was asked: a request is never carried out against another workspace (APP-03).
+    if (!connectionOffer || connectionOffer.workspaceId !== openId) return false;
     try {
       await ask("connections.add", { connection });
     } catch (error) {
@@ -630,7 +635,7 @@ export function App() {
     setConnectionOffer(null);
     setNotice(t("connectionOffer.declined"));
   };
-  const connectionOfferCard = connectionOffer && (
+  const connectionOfferCard = connectionOffer && connectionOffer.workspaceId === openId && (
     <ConnectionOffer
       key={connectionOffer.offer.name + connectionOffer.request}
       offer={connectionOffer.offer}

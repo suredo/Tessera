@@ -62,7 +62,10 @@ export function ConnectionOffer({ offer, working, onAdd, onDecline }: Props) {
         <AddForm
           initial={offerFields(offer)}
           submit={t("connectionOffer.add")}
+          locked={busy}
           onAdd={add}
+          // Kept: the request goes on and says its own outcome, so nothing is declined here.
+          onDone={() => undefined}
           onCancel={onDecline}
         />
       ) : (

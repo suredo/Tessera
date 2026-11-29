@@ -129,6 +129,10 @@ type FormProps = {
   initial?: ConnectionFields;
   /** The submit button's words; Add unless given. */
   submit?: string;
+  /** Called once what was given is kept; the form closes as on Cancel unless given. */
+  onDone?: () => void;
+  /** True while nothing can be added, such as while a request runs. */
+  locked?: boolean;
 };
 
 /** A connection Tessera offered, as the add form's fields, for the person to change (A104). */
@@ -147,7 +151,7 @@ export function offerFields(offer: ConnectionOffer): ConnectionFields {
   };
 }
 
-export function AddForm({ onAdd, onCancel, initial, submit }: FormProps) {
+export function AddForm({ onAdd, onCancel, initial, submit, onDone, locked = false }: FormProps) {
   const [fields, setFields] = useState(() => initial ?? emptyFields());
   const [problem, setProblem] = useState("");
   const [working, setWorking] = useState(false);
@@ -170,7 +174,7 @@ export function AddForm({ onAdd, onCancel, initial, submit }: FormProps) {
         setWorking(true);
         void onAdd(read.input).then((added) => {
           setWorking(false);
-          if (added) onCancel();
+          if (added) (onDone ?? onCancel)();
         });
       }}
     >
@@ -310,7 +314,7 @@ export function AddForm({ onAdd, onCancel, initial, submit }: FormProps) {
       <p role="alert" className="problem">
         {problem}
       </p>
-      <button type="submit" className="primary" disabled={working}>
+      <button type="submit" className="primary" disabled={working || locked}>
         {submit ?? t("connections.add")}
       </button>{" "}
       <button type="button" onClick={onCancel}>

@@ -5,7 +5,8 @@ import { listConnections } from "../../server/src/connections/index.ts";
 import { UNKNOWN_USAGE, type Provider } from "../../server/src/providers/index.ts";
 import { listWorkspaces } from "../../server/src/workspaces/index.ts";
 import { en } from "../src/i18n/en.ts";
-import { startApp } from "./support/app-host.ts";
+import { startApp, testTool, workspaceWith } from "./support/app-host.ts";
+import { selectWorkspace } from "./support/workspace-actions.ts";
 
 // A request that needs a service none of the person's connections reaches (A104, #451): Tessera
 // offers the connection in the conversation, adds nothing until the person agrees, and asks the
@@ -175,6 +176,8 @@ test("CAP-02 A104: a service that needs a key opens the form filled in, and the 
     expect(listConnections(app.folder)).toMatchObject([{ name: "archive", hasKey: true }]);
     // The key is on no screen and in nothing the page holds.
     expect(await page.content()).not.toContain(key);
+    // Kept is never said as declined (#455 review).
+    await expect(page.getByText(en["connectionOffer.declined"])).toHaveCount(0);
   } finally {
     await app.close();
   }
@@ -200,6 +203,44 @@ test("A104: Not now adds nothing and says where a connection can be added", asyn
     await expect(page.getByText(en["connectionOffer.declined"])).toBeVisible();
     expect(listConnections(app.folder)).toEqual([]);
     expect(listWorkspaces(app.folder)).toEqual([]);
+  } finally {
+    await app.close();
+  }
+});
+
+test("APP-03 A104: an offer stays with the workspace it was asked in, and never goes on in another", async ({
+  page,
+}) => {
+  // Only one answer is scripted: a request run anywhere else would find none and fail.
+  const app = await startApp(
+    undefined,
+    scripted([
+      {
+        stage: "intent",
+        value: intent({
+          kind: "edit",
+          targetsCurrentTool: true,
+          neededConnection: offerOf({ kind: "none" }),
+        }),
+      },
+    ]),
+  );
+  try {
+    workspaceWith(app.folder, "Film night", testTool("Film night"));
+    workspaceWith(app.folder, "Groceries", testTool("Groceries"));
+    await page.goto(app.url);
+    await selectWorkspace(page, "Film night");
+    await ask(page, "Add films from the archive");
+    await expect(card(page)).toBeVisible({ timeout: 30_000 });
+    // Another workspace: the offer goes, and coming back doesn't bring it back. On a phone the
+    // conversation is a sheet over the header, closed first, as the person would.
+    const close = page.getByRole("button", { name: en["chat.close"] });
+    if (await close.isVisible()) await close.click();
+    await selectWorkspace(page, "Groceries");
+    await expect(card(page)).toHaveCount(0);
+    await selectWorkspace(page, "Film night");
+    await expect(card(page)).toHaveCount(0);
+    expect(listConnections(app.folder)).toEqual([]);
   } finally {
     await app.close();
   }
