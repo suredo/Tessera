@@ -239,9 +239,16 @@ export function Split({
     // The page follows the pointer until it is let go, wherever it goes; meanwhile the tool
     // ignores it, so a quick move over the tool's frame isn't lost.
     setPressed(true);
+    // Still a floating panel on view: closed, docked or turned into a sheet, it stops moving.
+    const movable = () =>
+      !panel.hidden && area.classList.contains("floating") && !area.classList.contains("sheet");
     const follow = (next: PointerEvent) => {
       const now = moving.current;
       if (!now) return;
+      if (!movable()) {
+        cancel();
+        return;
+      }
       if (!now.started) {
         if (Math.hypot(next.clientX - now.px, next.clientY - now.py) < 4) return;
         now.started = true;
@@ -253,17 +260,25 @@ export function Split({
       document.removeEventListener("pointermove", follow);
       document.removeEventListener("pointerup", drop);
       document.removeEventListener("pointercancel", drop);
-      stopMoving.current = null;
+      cancelMoving.current = null;
+      moving.current = null;
+      setPressed(false);
+      setLifted(false);
+    };
+    // Ended without a drop: back where it started, nothing kept.
+    const cancel = () => {
+      const now = moving.current;
+      stop();
+      if (now?.started) setPlace(now.from);
     };
     const drop = (next: PointerEvent) => {
       const now = moving.current;
-      moving.current = null;
+      if (!now?.started || next.type !== "pointerup" || !movable()) {
+        cancel();
+        return;
+      }
       stop();
-      setPressed(false);
-      setLifted(false);
-      if (!now?.started) return;
-      if (next.type === "pointerup") move(followed(next, now));
-      else setPlace(now.from);
+      move(followed(next, now));
       // A drag that ends over a tab doesn't choose it: the click that follows this release, in
       // the same task, is dropped.
       const swallow = (click: MouseEvent) => {
@@ -276,15 +291,17 @@ export function Split({
     document.addEventListener("pointermove", follow);
     document.addEventListener("pointerup", drop);
     document.addEventListener("pointercancel", drop);
-    stopMoving.current = stop;
+    cancelMoving.current = cancel;
   };
-  // A panel that goes away mid-drag stops following the pointer.
-  const stopMoving = useRef<(() => void) | null>(null);
-  useEffect(() => () => stopMoving.current?.(), []);
+  // A panel closed, docked or unmounted mid-drag stops following the pointer, and its place is
+  // not kept.
+  const cancelMoving = useRef<(() => void) | null>(null);
+  useEffect(() => () => cancelMoving.current?.(), []);
   // Where the focus goes once the panel has closed: the control that opened it, such as History,
   // or Open conversation. Given after it closes, as a sheet leaves the tool inert until then.
   const returnTo = useRef<HTMLElement | null>(null);
   const close = () => {
+    cancelMoving.current?.();
     returnTo.current = returnFocus?.() ?? opener.current;
     onOpen(false);
   };
@@ -489,6 +506,7 @@ export function Split({
                     value={value}
                     checked={position === value}
                     onChange={() => {
+                      cancelMoving.current?.();
                       setPosition(value);
                       keep("tessera.chatPosition", value);
                     }}

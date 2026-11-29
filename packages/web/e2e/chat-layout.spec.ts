@@ -314,16 +314,44 @@ test.describe("desktop", () => {
     await page.reload();
     await openChat(page);
     expect(Math.round((await panel.boundingBox())!.x)).toBe(24);
-    // A smaller window keeps it inside too.
-    await page.setViewportSize({ width: 900, height: 700 });
-    const small = (await panel.boundingBox())!;
-    expect(small.x).toBeGreaterThanOrEqual(0);
-    expect(small.x + small.width).toBeLessThanOrEqual(900);
     // The keyboard says where it moved.
-    await page.setViewportSize({ width: 1280, height: 800 });
     await page.getByRole("button", { name: en["chat.move"] }).focus();
     await page.keyboard.press("ArrowRight");
     await expect(page.getByText(/^Conversation moved: 5% across, 100% down\.$/)).toBeAttached();
+    // Closed mid-drag, it stops following the pointer and its place isn't kept (#467 review).
+    const held = (await panel.getByRole("tab", { name: en["chat.label"] }).boundingBox())!;
+    const before = (await panel.boundingBox())!;
+    await page.mouse.move(held.x + held.width / 2, held.y + held.height / 2);
+    await page.mouse.down();
+    await page.mouse.move(held.x + 200, held.y + held.height / 2, { steps: 3 });
+    await expect(page.locator(".split")).toHaveClass(/moving/);
+    await page.keyboard.press("Escape");
+    await expect(page.locator(".split")).not.toHaveClass(/moving|pressed/);
+    await page.mouse.move(held.x + 400, held.y + held.height / 2, { steps: 3 });
+    await page.mouse.up();
+    await expect(page.locator(".split")).not.toHaveClass(/moving|pressed/);
+    await openChat(page);
+    expect(Math.round((await panel.boundingBox())!.x)).toBe(Math.round(before.x));
+  });
+
+  test("APP-01: a place kept in a wide window stays inside a smaller one (A106)", async ({
+    browser,
+  }) => {
+    // A window of its own, its size set when it opens (ENG-14).
+    const context = await browser.newContext({ viewport: { width: 900, height: 700 } });
+    try {
+      const page = await context.newPage();
+      await page.goto(app.url);
+      await page.evaluate(() => localStorage.setItem("tessera.chatPlace", '{"x":1,"y":1}'));
+      await open(page);
+      await openChat(page);
+      const box = (await page.locator(".split-first").boundingBox())!;
+      const area = (await page.locator(".split-second").boundingBox())!;
+      expect(Math.round(area.x + area.width - (box.x + box.width))).toBe(24);
+      expect(box.y + box.height).toBeLessThanOrEqual(area.y + area.height);
+    } finally {
+      await context.close();
+    }
   });
 
   test("APP-01: a corner kept before free movement opens at that corner's place (A106)", async ({
