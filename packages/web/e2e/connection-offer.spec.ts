@@ -5,7 +5,7 @@ import { listConnections } from "../../server/src/connections/index.ts";
 import { UNKNOWN_USAGE, type Provider } from "../../server/src/providers/index.ts";
 import { listWorkspaces } from "../../server/src/workspaces/index.ts";
 import { en } from "../src/i18n/en.ts";
-import { startApp, testTool, workspaceWith } from "./support/app-host.ts";
+import { startApp, testTool, workspaceWith, type AppHost } from "./support/app-host.ts";
 import { selectWorkspace } from "./support/workspace-actions.ts";
 
 // A request that needs a service none of the person's connections reaches (A104, #451): Tessera
@@ -81,6 +81,69 @@ function scripted(steps: { stage: string; value: unknown }[]): Provider {
   };
 }
 
+// Each test's own Tessera, with its own script, started before the tests and closed after them,
+// so starting a server and its data folder is never part of a test's time (#458 review).
+let added: AppHost;
+let keyed: AppHost;
+let declined: AppHost;
+let switched: AppHost;
+test.beforeAll(async () => {
+  added = await startApp(
+    undefined,
+    scripted([
+      {
+        stage: "intent",
+        value: intent({ kind: "create", neededConnection: offerOf({ kind: "none" }) }),
+      },
+      // Asked again once it is added: the connection is listed now, so the tool uses it.
+      { stage: "intent", value: intent({ kind: "create", connections: ["archive"] }) },
+      { stage: "create", value: videos },
+    ]),
+  );
+  keyed = await startApp(
+    undefined,
+    scripted([
+      {
+        stage: "intent",
+        value: intent({
+          kind: "create",
+          neededConnection: offerOf({ kind: "header", name: "Authorization", prefix: "LOW " }),
+        }),
+      },
+      { stage: "intent", value: intent({ kind: "create", connections: ["archive"] }) },
+      { stage: "create", value: videos },
+    ]),
+  );
+  declined = await startApp(
+    undefined,
+    scripted([
+      {
+        stage: "intent",
+        value: intent({ kind: "unsupported", neededConnection: offerOf({ kind: "none" }) }),
+      },
+    ]),
+  );
+  // Only one answer is scripted: a request run anywhere else would find none and fail.
+  switched = await startApp(
+    undefined,
+    scripted([
+      {
+        stage: "intent",
+        value: intent({
+          kind: "edit",
+          targetsCurrentTool: true,
+          neededConnection: offerOf({ kind: "none" }),
+        }),
+      },
+    ]),
+  );
+  workspaceWith(switched.folder, "Film night", testTool("Film night"));
+  workspaceWith(switched.folder, "Groceries", testTool("Groceries"));
+});
+test.afterAll(async () => {
+  await Promise.all([added, keyed, declined, switched].map((app) => app?.close()));
+});
+
 async function ask(page: Page, request: string) {
   await page.getByRole("textbox", { name: en["request.label"] }).fill(request);
   await page.getByRole("button", { name: en["request.send"], exact: true }).click();
@@ -100,148 +163,81 @@ async function noViolations(page: Page) {
 test("CAP-02 A104: a needed connection is offered, added on Add and continue, and the request goes on", async ({
   page,
 }) => {
-  const app = await startApp(
-    undefined,
-    scripted([
-      {
-        stage: "intent",
-        value: intent({ kind: "create", neededConnection: offerOf({ kind: "none" }) }),
-      },
-      // Asked again once it is added: the connection is listed now, so the tool uses it.
-      { stage: "intent", value: intent({ kind: "create", connections: ["archive"] }) },
-      { stage: "create", value: videos },
-    ]),
-  );
-  try {
-    await page.goto(app.url);
-    await ask(page, "A video player with a list of videos coming from archive");
-    // Offered, with what it is for, the address and that no key is needed; nothing added yet.
-    await expect(card(page)).toBeVisible({ timeout: 30_000 });
-    await expect(card(page)).toContainText("To list videos from the archive");
-    await expect(card(page)).toContainText("https://archive.org");
-    await expect(card(page)).toContainText(en["connectionOffer.keyNone"]);
-    expect(listConnections(app.folder)).toEqual([]);
-    expect(listWorkspaces(app.folder)).toEqual([]);
-    await noViolations(page);
+  await page.goto(added.url);
+  await ask(page, "A video player with a list of videos coming from archive");
+  // Offered, with what it is for, the address and that no key is needed; nothing added yet.
+  await expect(card(page)).toBeVisible({ timeout: 30_000 });
+  await expect(card(page)).toContainText("To list videos from the archive");
+  await expect(card(page)).toContainText("https://archive.org");
+  await expect(card(page)).toContainText(en["connectionOffer.keyNone"]);
+  expect(listConnections(added.folder)).toEqual([]);
+  expect(listWorkspaces(added.folder)).toEqual([]);
+  await noViolations(page);
 
-    await card(page).getByRole("button", { name: en["connectionOffer.add"] }).click();
-    // Added as offered, never with a key, and the request was asked again and made its tool.
-    await expect(page.getByText("Archive videos is ready.").first()).toBeAttached({
-      timeout: 30_000,
-    });
-    expect(listConnections(app.folder)).toMatchObject([
-      { name: "archive", origins: ["https://archive.org"], hasKey: false },
-    ]);
-    expect(listWorkspaces(app.folder).map((w) => w.title)).toEqual(["Archive videos"]);
-    await expect(card(page)).toHaveCount(0);
-  } finally {
-    await app.close();
-  }
+  await card(page).getByRole("button", { name: en["connectionOffer.add"] }).click();
+  // Added as offered, never with a key, and the request was asked again and made its tool.
+  await expect(page.getByText("Archive videos is ready.").first()).toBeAttached({
+    timeout: 30_000,
+  });
+  expect(listConnections(added.folder)).toMatchObject([
+    { name: "archive", origins: ["https://archive.org"], hasKey: false },
+  ]);
+  expect(listWorkspaces(added.folder).map((w) => w.title)).toEqual(["Archive videos"]);
+  await expect(card(page)).toHaveCount(0);
 });
 
 test("CAP-02 A104: a service that needs a key opens the form filled in, and the person types the key", async ({
   page,
 }) => {
   const key = "made-up-key-5c1e";
-  const app = await startApp(
-    undefined,
-    scripted([
-      {
-        stage: "intent",
-        value: intent({
-          kind: "create",
-          neededConnection: offerOf({ kind: "header", name: "Authorization", prefix: "LOW " }),
-        }),
-      },
-      { stage: "intent", value: intent({ kind: "create", connections: ["archive"] }) },
-      { stage: "create", value: videos },
-    ]),
-  );
-  try {
-    await page.goto(app.url);
-    await ask(page, "Videos from the archive");
-    // The key is the person's to give: the form shows at once, its fields filled in as offered.
-    const form = card(page).getByRole("form", { name: en["connections.addHeading"] });
-    await expect(form).toBeVisible({ timeout: 30_000 });
-    await expect(form.getByLabel(en["connections.name"], { exact: true })).toHaveValue("archive");
-    await expect(form.getByLabel("Address 1")).toHaveValue("https://archive.org");
-    await expect(form.getByLabel(en["connections.wayHeader"])).toBeChecked();
-    await expect(form.getByLabel(en["connections.headerPrefix"])).toHaveValue("LOW ");
-    await noViolations(page);
-    await form.getByLabel(en["connections.key"], { exact: true }).fill(key);
-    await form.getByRole("button", { name: en["connectionOffer.add"] }).click();
-    await expect(page.getByText("Archive videos is ready.").first()).toBeAttached({
-      timeout: 30_000,
-    });
-    expect(listConnections(app.folder)).toMatchObject([{ name: "archive", hasKey: true }]);
-    // The key is on no screen and in nothing the page holds.
-    expect(await page.content()).not.toContain(key);
-    // Kept is never said as declined (#455 review).
-    await expect(page.getByText(en["connectionOffer.declined"])).toHaveCount(0);
-  } finally {
-    await app.close();
-  }
+  await page.goto(keyed.url);
+  await ask(page, "Videos from the archive");
+  // The key is the person's to give: the form shows at once, its fields filled in as offered.
+  const form = card(page).getByRole("form", { name: en["connections.addHeading"] });
+  await expect(form).toBeVisible({ timeout: 30_000 });
+  await expect(form.getByLabel(en["connections.name"], { exact: true })).toHaveValue("archive");
+  await expect(form.getByLabel("Address 1")).toHaveValue("https://archive.org");
+  await expect(form.getByLabel(en["connections.wayHeader"])).toBeChecked();
+  await expect(form.getByLabel(en["connections.headerPrefix"])).toHaveValue("LOW ");
+  await noViolations(page);
+  await form.getByLabel(en["connections.key"], { exact: true }).fill(key);
+  await form.getByRole("button", { name: en["connectionOffer.add"] }).click();
+  await expect(page.getByText("Archive videos is ready.").first()).toBeAttached({
+    timeout: 30_000,
+  });
+  expect(listConnections(keyed.folder)).toMatchObject([{ name: "archive", hasKey: true }]);
+  // The key is on no screen and in nothing the page holds.
+  expect(await page.content()).not.toContain(key);
+  // Kept is never said as declined (#455 review).
+  await expect(page.getByText(en["connectionOffer.declined"])).toHaveCount(0);
 });
 
 test("A104: Not now adds nothing and says where a connection can be added", async ({ page }) => {
-  const app = await startApp(
-    undefined,
-    scripted([
-      {
-        stage: "intent",
-        value: intent({ kind: "unsupported", neededConnection: offerOf({ kind: "none" }) }),
-      },
-    ]),
-  );
-  try {
-    await page.goto(app.url);
-    await ask(page, "Videos from the archive");
-    await card(page).getByRole("button", { name: en["connectionOffer.decline"] }).click({
-      timeout: 30_000,
-    });
-    await expect(card(page)).toHaveCount(0);
-    await expect(page.getByText(en["connectionOffer.declined"])).toBeVisible();
-    expect(listConnections(app.folder)).toEqual([]);
-    expect(listWorkspaces(app.folder)).toEqual([]);
-  } finally {
-    await app.close();
-  }
+  await page.goto(declined.url);
+  await ask(page, "Videos from the archive");
+  await card(page).getByRole("button", { name: en["connectionOffer.decline"] }).click({
+    timeout: 30_000,
+  });
+  await expect(card(page)).toHaveCount(0);
+  await expect(page.getByText(en["connectionOffer.declined"])).toBeVisible();
+  expect(listConnections(declined.folder)).toEqual([]);
+  expect(listWorkspaces(declined.folder)).toEqual([]);
 });
 
 test("APP-03 A104: an offer stays with the workspace it was asked in, and never goes on in another", async ({
   page,
 }) => {
-  // Only one answer is scripted: a request run anywhere else would find none and fail.
-  const app = await startApp(
-    undefined,
-    scripted([
-      {
-        stage: "intent",
-        value: intent({
-          kind: "edit",
-          targetsCurrentTool: true,
-          neededConnection: offerOf({ kind: "none" }),
-        }),
-      },
-    ]),
-  );
-  try {
-    workspaceWith(app.folder, "Film night", testTool("Film night"));
-    workspaceWith(app.folder, "Groceries", testTool("Groceries"));
-    await page.goto(app.url);
-    await selectWorkspace(page, "Film night");
-    await ask(page, "Add films from the archive");
-    await expect(card(page)).toBeVisible({ timeout: 30_000 });
-    // Another workspace: the offer goes, and coming back doesn't bring it back. On a phone the
-    // conversation is a sheet over the header, closed first, as the person would.
-    const close = page.getByRole("button", { name: en["chat.close"] });
-    if (await close.isVisible()) await close.click();
-    await selectWorkspace(page, "Groceries");
-    await expect(card(page)).toHaveCount(0);
-    await selectWorkspace(page, "Film night");
-    await expect(card(page)).toHaveCount(0);
-    expect(listConnections(app.folder)).toEqual([]);
-  } finally {
-    await app.close();
-  }
+  await page.goto(switched.url);
+  await selectWorkspace(page, "Film night");
+  await ask(page, "Add films from the archive");
+  await expect(card(page)).toBeVisible({ timeout: 30_000 });
+  // Another workspace: the offer goes, and coming back doesn't bring it back. On a phone the
+  // conversation is a sheet over the header, closed first, as the person would.
+  const close = page.getByRole("button", { name: en["chat.close"] });
+  if (await close.isVisible()) await close.click();
+  await selectWorkspace(page, "Groceries");
+  await expect(card(page)).toHaveCount(0);
+  await selectWorkspace(page, "Film night");
+  await expect(card(page)).toHaveCount(0);
+  expect(listConnections(switched.folder)).toEqual([]);
 });
