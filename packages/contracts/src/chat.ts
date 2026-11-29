@@ -14,10 +14,20 @@ export const CHAT_MESSAGES_KEPT = 200;
 export const CHAT_SPEAKERS = ["person", "tessera"] as const;
 export type ChatSpeaker = (typeof CHAT_SPEAKERS)[number];
 
-/** A message to add: who said it and what, as the person read it. */
+/**
+ * A message to add: who said it and what, as the person read it, and, for a reply of Tessera's
+ * that made or changed a version of the workspace's tool, that version (A107).
+ */
 export const chatEntrySchema = z.strictObject({
   from: z.enum(CHAT_SPEAKERS),
   text: z.string().trim().min(1).max(CHAT_TEXT_LIMIT),
+  version: z
+    .int()
+    .min(1)
+    .optional()
+    .describe(
+      "The number of the workspace version this reply made, as History numbers it; only on Tessera's replies in a workspace's chat, and absent on messages from before (A107).",
+    ),
 });
 export type ChatEntry = z.infer<typeof chatEntrySchema>;
 

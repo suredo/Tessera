@@ -7,7 +7,7 @@ implements: [APP-03]
 tests: [../../../packages/server/test/chat.test.ts]
 tags: [code, server, chat, app]
 status: draft
-generated: { by: claude-code/claude-opus-5-5, at: 2026-11-12T22:00:00Z }
+generated: { by: claude-code/claude-opus-5-5, at: 2026-11-29T23:30:00Z }
 ---
 
 # Purpose
@@ -16,7 +16,7 @@ Keeps each workspace's chat with it, as `APP-03` asks and [ADR 0011](../../decis
 
 # Entry points
 
-- `src/chat/chat.ts`: `listChat` gives a chat's kept messages, oldest first, as the contracts' `ChatMessage`: a workspace's, or with none the empty screen's, what was said with no tool open (A62). `addToChat` adds one or more `ChatEntry` to the end in one transaction and answers them as kept. Both refuse a workspace that is missing or in the trash, in the [workspace functions'](workspaces.md) own words.
+- `src/chat/chat.ts`: `listChat` gives a chat's kept messages, oldest first, as the contracts' `ChatMessage`: a workspace's, or with none the empty screen's, what was said with no tool open (A62). `addToChat` adds one or more `ChatEntry` to the end in one transaction and answers them as kept. A reply can keep the version it made (A107): only Tessera's, only in a workspace's chat, and only a version that workspace has; anything else is refused and nothing is kept. `listChat` gives a message's version only when it has one, so messages from before have none. Both refuse a workspace that is missing or in the trash, in the [workspace functions'](workspaces.md) own words.
   - `searchChat` gives a chat's messages that share the most telling words with a text, best first, at most `CHAT_SEARCH_LIMIT` (5), leaving out given numbers (A62). `searchWords` picks those words: letters and digits in any script, without case, leaving out words of two letters or fewer and a short list of common English, Portuguese and Spanish words. Each word is searched as a quoted string, so nothing in a request can act as search syntax.
 - The [host API](host-api.md) answers `chat.list` and `chat.add` with them. The [contracts](../contracts/package.md) define both actions and the message shapes in `src/chat.ts`.
 

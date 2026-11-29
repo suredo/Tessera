@@ -13,7 +13,7 @@ import {
   schemaVersion,
   syncedFolderOf,
 } from "../src/storage/index.ts";
-import { listChat, searchChat } from "../src/chat/index.ts";
+import { addToChat, listChat, searchChat } from "../src/chat/index.ts";
 import {
   allowWrites,
   listConnections,
@@ -237,7 +237,7 @@ describe("migrating real data (ENG-18)", () => {
   it("ENG-18, CAP-02: a schema-16 database migrates with its requests' told kept, and no connections", async () => {
     const root = folderFromFixture("schema-16.sql");
     const folder = await openDataFolder(root);
-    expect(folder.migrated).toEqual([17, 18, 19, 20]);
+    expect(folder.migrated).toEqual([17, 18, 19, 20, 21]);
     expect(backups(root)).toHaveLength(1);
     const [request] = new RequestLedger(folder).unattached();
     expect(request).toMatchObject({ told: { workspaceId: null, numbers: [1] } });
@@ -251,7 +251,7 @@ describe("migrating real data (ENG-18)", () => {
   it("ENG-18, CAP-02: a schema-17 database migrates with its connection kept, and no permission to write yet", async () => {
     const root = folderFromFixture("schema-17.sql");
     const folder = await openDataFolder(root);
-    expect(folder.migrated).toEqual([18, 19, 20]);
+    expect(folder.migrated).toEqual([18, 19, 20, 21]);
     expect(backups(root)).toHaveLength(1);
     expect(listConnections(folder).map((c) => [c.name, c.hasKey])).toEqual([["movies", true]]);
     const garden = "0b6c2d1e-3f4a-4b5c-8d6e-7f8091a2b3c4";
@@ -268,7 +268,7 @@ describe("migrating real data (ENG-18)", () => {
   it("ENG-18, CAP-02: a schema-18 database migrates with its permission kept, and no requests recorded yet", async () => {
     const root = folderFromFixture("schema-18.sql");
     const folder = await openDataFolder(root);
-    expect(folder.migrated).toEqual([19, 20]);
+    expect(folder.migrated).toEqual([19, 20, 21]);
     expect(backups(root)).toHaveLength(1);
     const garden = "0b6c2d1e-3f4a-4b5c-8d6e-7f8091a2b3c4";
     expect(writesAllowed(folder, garden, "movies")).toBe(true);
@@ -282,7 +282,7 @@ describe("migrating real data (ENG-18)", () => {
   it("ENG-18, CAP-03: a schema-19 database migrates with its recorded request kept, and nothing picked yet", async () => {
     const root = folderFromFixture("schema-19.sql");
     const folder = await openDataFolder(root);
-    expect(folder.migrated).toEqual([20]);
+    expect(folder.migrated).toEqual([20, 21]);
     expect(backups(root)).toHaveLength(1);
     const garden = "0b6c2d1e-3f4a-4b5c-8d6e-7f8091a2b3c4";
     expect(recentRequests(folder, garden, 20)).toMatchObject([
@@ -291,6 +291,26 @@ describe("migrating real data (ENG-18)", () => {
     expect(
       folder.db.all(z.object({ n: z.number() }), "SELECT count(*) AS n FROM asset_picks"),
     ).toEqual([{ n: 0 }]);
+    folder.close();
+    const reopened = await openDataFolder(root);
+    expect(reopened.migrated).toEqual([]);
+    reopened.close();
+  });
+
+  it("ENG-18, A107: a schema-20 database migrates with its chat kept and no reply naming a version, and a new reply can", async () => {
+    const root = folderFromFixture("schema-20.sql");
+    const folder = await openDataFolder(root);
+    expect(folder.migrated).toEqual([21]);
+    expect(backups(root)).toHaveLength(1);
+    const garden = "0b6c2d1e-3f4a-4b5c-8d6e-7f8091a2b3c4";
+    const before = listChat(folder, garden);
+    expect(before.map((m) => m.text)).toEqual([
+      "Plant tomatoes and basil in the sunny bed",
+      "Added tomatoes and basil to the garden plan.",
+    ]);
+    expect(before.every((m) => !("version" in m))).toBe(true);
+    addToChat(folder, garden, [{ from: "tessera", text: "Back to the first plan.", version: 2 }]);
+    expect(listChat(folder, garden).at(-1)).toMatchObject({ version: 2 });
     folder.close();
     const reopened = await openDataFolder(root);
     expect(reopened.migrated).toEqual([]);

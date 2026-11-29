@@ -5,7 +5,7 @@ import path from "node:path";
 import { expect, test, type Page } from "@playwright/test";
 import { selectWorkspace } from "./support/workspace-actions.ts";
 import type { Creation, Intent } from "../../contracts/src/index.ts";
-import { addToChat } from "../../server/src/chat/index.ts";
+import { addToChat, listChat } from "../../server/src/chat/index.ts";
 import { findClaude, UNKNOWN_USAGE, type Provider } from "../../server/src/providers/index.ts";
 import { editFixture } from "../../server/test/fixtures/edit-tool.ts";
 import { listWorkspaces } from "../../server/src/workspaces/index.ts";
@@ -166,6 +166,12 @@ test("APP-03: each workspace shows its own chat, and a new turn joins the open o
     "Make it nicer",
     en["request.clarify"],
   ]);
+  // The reply that made the tool keeps its version, 1; the one that changed nothing keeps none
+  // (A107).
+  const notesId = listWorkspaces(app.folder).find((w) => w.title === "Notes")!.id;
+  await expect
+    .poll(() => listChat(app.folder, notesId).map((message) => message.version ?? null))
+    .toEqual([null, 1, null, null]);
   await openWorkspace(page, "Other");
   await expect(said(page)).toHaveCount(0);
   await openWorkspace(page, "Notes");
