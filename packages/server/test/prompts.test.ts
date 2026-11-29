@@ -100,6 +100,14 @@ describe("assembling a stage's prompt (GEN-03)", () => {
       ...fields,
     });
 
+  it("A104 GEN-08: creation says a missing service needs a connection added in Settings, never that tools can't reach the internet", () => {
+    const { system, prompt } = create();
+    const text = `${system}${prompt}`;
+    expect(text).toContain("If a connection added in Settings would allow it, say that.");
+    expect(text).not.toContain("reaching the internet");
+    expect(text).not.toContain("on the internet");
+  });
+
   it("GEN-03, CON-03, VER-06: creation gets the base rules, the bridge manifest and the UI standard, generated from their one definitions", () => {
     const prompt = create();
     expect(names(prompt.parts)).toEqual([
