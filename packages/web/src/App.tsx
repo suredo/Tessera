@@ -6,7 +6,7 @@ import type {
   Trash as TrashList,
   Workspace,
 } from "@tessera/contracts";
-import { useEffect, useId, useRef, useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import { exportArchive, importArchive, saveFile } from "./archives.ts";
 import { Chat } from "./Chat.tsx";
 import { Connections } from "./Connections.tsx";
@@ -28,7 +28,7 @@ import { DataChangeOffer } from "./DataChangeOffer.tsx";
 import { Details } from "./Details.tsx";
 import { RequestControl, settleWithin } from "./request-control.ts";
 import { RequestBox, RequestProgress } from "./RequestBox.tsx";
-import { Split } from "./Split.tsx";
+import { Split, type PanelTab } from "./Split.tsx";
 import { useRequestProgress, type Progress } from "./progress.ts";
 import { ToolPanel } from "./ToolPanel.tsx";
 import { Trash } from "./Trash.tsx";
@@ -180,6 +180,23 @@ const outsideChat = (view: string) => view === "trash" || view === "settings" ||
 /** How long a request waits for the turn before it to be kept in the chat, at most (A62). */
 const KEEP_WAIT_MS = 3_000;
 
+// The conversation panel's tab is kept for this browser tab too (A105).
+const TAB_KEY = "tessera.panelTab";
+const readTab = () => {
+  try {
+    return sessionStorage.getItem(TAB_KEY);
+  } catch {
+    return null;
+  }
+};
+const rememberTab = (tab: PanelTab) => {
+  try {
+    sessionStorage.setItem(TAB_KEY, tab);
+  } catch {
+    // Storage can be off; the tab still works, it just isn't remembered.
+  }
+};
+
 // Which workspace is open is kept for this tab, so a reload opens it again (UX-07).
 const OPEN_KEY = "tessera.openWorkspace";
 const remembered = () => {
@@ -234,7 +251,25 @@ export function App() {
   const [expanded, setExpanded] = useState(false);
   const [chatOpen, setChatOpen] = useState(false);
   // History's panel, which a narrow header opens from More instead of its own button.
-  const historyPanelId = useId();
+  // The conversation panel's tab (A105), kept for the tab, so a reload shows the same one.
+  const [panelTab, setPanelTabState] = useState<PanelTab>(() =>
+    readTab() === "history" ? "history" : "conversation",
+  );
+  const setPanelTab = (next: PanelTab) => {
+    setPanelTabState(next);
+    rememberTab(next);
+  };
+  // The header's History, and More's on a narrow panel: the conversation panel, on History, which
+  // takes the focus; closing it gives the focus back to what opened it.
+  const historyOpener = useRef<HTMLElement | null>(null);
+  const [focusTab, setFocusTab] = useState(0);
+  const openHistory = (from: HTMLElement | null) => {
+    historyOpener.current = from;
+    setPanelTab("history");
+    setExpanded(false);
+    setChatOpen(true);
+    setFocusTab((n) => n + 1);
+  };
   // The setup check (PLAT-03): until it passes, nothing that needs the model is offered.
   const [setup, setSetup] = useState<SetupReport | null>(null);
   // A request running, and a saved tool a request matched, waiting for the person's choice.
@@ -495,6 +530,9 @@ export function App() {
     if (requesting) return;
     setExpanded(false);
     setChatOpen(true);
+    // A request is answered in the conversation, so that is the tab shown.
+    setPanelTab("conversation");
+    historyOpener.current = null;
     // The request shows in the chat at once; its reply goes with it, once, into the workspace the
     // request made or opened, such as a new tool's staged before its checks end, or else the one
     // open when it was sent (APP-03).
@@ -904,6 +942,7 @@ export function App() {
                 <ToolPanel
                   key={current.id}
                   reload={reloads}
+                  leaveFullScreen={focusTab}
                   workspace={current}
                   navigation={drawerOpener}
                   onDataChanged={() => setToolChanges((n) => n + 1)}
@@ -918,8 +957,9 @@ export function App() {
                           key={current.id}
                           workspace={current}
                           changes={toolChanges}
-                          inHeader
-                          panelId={historyPanelId}
+                          place="header"
+                          onOpen={(event) => openHistory(event.currentTarget)}
+                          onStale={() => setToolChanges((n) => n + 1)}
                           onChanged={async (done) => {
                             await refresh().catch(report);
                             setReloads((n) => n + 1);
@@ -937,17 +977,12 @@ export function App() {
                           type="button"
                           className="menu-history"
                           onClick={(event) => {
-                            // Opened for More, so closing it returns focus to More, not to this
-                            // item in a menu that has closed.
+                            // Opened from More, whose menu closes, so More takes the focus back.
                             const more = event.currentTarget
                               .closest(".tool-panel")
                               ?.querySelector<HTMLElement>(".tool-more");
                             event.currentTarget.closest<HTMLElement>("[popover]")?.hidePopover();
-                            document
-                              .getElementById(historyPanelId)
-                              ?.showPopover(more ? { source: more } : undefined);
-                            // Focus goes back to More, so the next Tab enters the panel.
-                            more?.focus();
+                            openHistory(more ?? null);
                           }}
                         >
                           {t("history.heading")}
@@ -970,6 +1005,27 @@ export function App() {
                 <Split
                   first={chatPane}
                   second={toolPane}
+                  history={
+                    current?.currentVersion ? (
+                      <History
+                        key={current.id}
+                        workspace={current}
+                        changes={toolChanges}
+                        place="panel"
+                        onChanged={async (done) => {
+                          await refresh().catch(report);
+                          setReloads((n) => n + 1);
+                          setNotice(done);
+                        }}
+                      />
+                    ) : undefined
+                  }
+                  tab={panelTab}
+                  onTab={setPanelTab}
+                  focusTab={focusTab}
+                  returnFocus={() =>
+                    historyOpener.current?.isConnected ? historyOpener.current : null
+                  }
                   expanded={toolExpanded}
                   open={chatOpen}
                   onOpen={(shown) => {

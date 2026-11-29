@@ -75,6 +75,9 @@ const toolText = (page: Page) =>
     .frameLocator("iframe")
     .locator("#text");
 const history = (page: Page) => page.getByRole("region", { name: en["history.heading"] });
+// Undo is in the tool's header; History, a tab of the conversation panel, shows the change (A105).
+const headerUndo = (page: Page) =>
+  page.locator(".tool-header").getByRole("button", { name: en["history.undo"] });
 const versionRows = (page: Page) =>
   history(page)
     .getByRole("listitem")
@@ -169,7 +172,7 @@ test("DATA-04: Undo the last change brings the data back, one change at a time",
     operations: [{ op: "add", collection: "tasks", record: { title: "Post a letter" } }],
   });
   await openWorkspace(page, name);
-  const undo = history(page).getByRole("button", { name: en["history.undo"] });
+  const undo = headerUndo(page);
   await expect(history(page)).toContainText("One record changed");
   await undo.click();
   await expect(page.getByText(en["history.undone"])).toBeVisible();
@@ -191,7 +194,7 @@ test("DATA-04: Undo never undoes a change the person hasn't seen", async ({ page
       { op: "add", collection: "tasks", record: { title: "Call the bank" } },
     ],
   });
-  await history(page).getByRole("button", { name: en["history.undo"] }).click();
+  await headerUndo(page).click();
   await expect(page.getByText(en["history.changedSince"])).toBeVisible();
   await expect(history(page)).toContainText("2 records changed");
   expect(tasksOf(id)).toHaveLength(4);
@@ -223,7 +226,7 @@ test("DATA-04: a change the running tool saves can be undone at once, without le
   await openToolHistory(page);
   await expect(history(page)).toContainText("One record changed");
   expect(tasksOf(id)).toHaveLength(2);
-  await history(page).getByRole("button", { name: en["history.undo"] }).click();
+  await headerUndo(page).click();
   await expect(history(page)).toContainText(en["history.nothingToUndo"]);
   expect(tasksOf(id)).toEqual([{ id: "t-1", title: "Buy milk" }]);
   // And again after that undo: the tool started afresh, and its next change shows too.

@@ -90,7 +90,7 @@ async function expectBelow(
   expect(offset).toBeLessThanOrEqual(2);
 }
 
-test("APP-01, APP-05: More, History and workspace menus open beside their openers", async ({
+test("APP-01, APP-05: More and workspace menus open beside their openers, and History opens its tab (A105)", async ({
   page,
 }) => {
   const name = await open(page);
@@ -98,13 +98,14 @@ test("APP-01, APP-05: More, History and workspace menus open beside their opener
   await more.click();
   await expectBelow(more, page.locator(".tool-menu"));
   await page.keyboard.press("Escape");
+  // History opens the conversation panel on its History tab, which takes the focus (A105).
   await openToolHistory(page);
-  await expectBelow(
-    page.viewportSize()!.width >= 1000
-      ? page.getByRole("button", { name: en["history.heading"], exact: true })
-      : more,
-    page.getByRole("region", { name: en["history.heading"] }),
+  await expect(page.getByRole("tab", { name: en["history.heading"] })).toHaveAttribute(
+    "aria-selected",
+    "true",
   );
+  await expect(page.getByRole("tab", { name: en["history.heading"] })).toBeFocused();
+  await expect(page.getByRole("region", { name: en["history.heading"] })).toBeVisible();
   await page.keyboard.press("Escape");
   const drawer = await openWorkspaces(page);
   const rowMore = drawer.getByRole("button", {
@@ -170,6 +171,29 @@ test("APP-01, APP-11: entering full screen dismisses More and leaves its control
   expect((await new AxeBuilder({ page }).analyze()).violations).toEqual([]);
   await clickToolAction(page, en["tool.leaveFullScreen"]);
   await expect(page.locator(".tool-panel.full-screen")).toHaveCount(0);
+});
+test("APP-05, RUN-02: History from full screen leaves it, shows its tab and keeps the running tool (A105, #466 review)", async ({
+  page,
+}) => {
+  await open(page);
+  await tool(page).getByLabel("Note").fill("Unfinished note");
+  const frame = page.locator(".tool-frame iframe");
+  await frame.evaluate((element) => {
+    element.dataset["kept"] = "same-runtime";
+  });
+  await clickToolAction(page, en["tool.fullScreen"]);
+  await expect(page.locator(".tool-panel.full-screen")).toBeVisible();
+  await openToolHistory(page);
+  // Full screen would hide the panel, so the tool leaves it, and History shows on its tab.
+  await expect(page.locator(".tool-panel.full-screen")).toHaveCount(0);
+  await expect(page.getByRole("tab", { name: en["history.heading"] })).toHaveAttribute(
+    "aria-selected",
+    "true",
+  );
+  await expect(page.getByRole("region", { name: en["history.heading"] })).toBeVisible();
+  // On a phone the sheet makes the tool inert only while the sheet itself is shown.
+  await expect(frame).toHaveAttribute("data-kept", "same-runtime");
+  await expect(tool(page).getByLabel("Note")).toHaveValue("Unfinished note");
 });
 test("APP-03, APP-04: the header renames the workspace and saves a separate variant", async ({
   page,

@@ -2,6 +2,8 @@
 
 ## 2026-11-29
 
+* **Changed**: History is a tab of the conversation panel (A105): the [web app](code/web/package.md)'s `History` sits in the header as Undo and the button that opens the tab, and in the panel as the history itself, in the look of the approved `s-history`; `Split` has the panel's Conversation and History tabs. `pnpm design:compare` gains `u-docked-history` and `v-phone-history`, and the [scenario runner](code/evals/runner.md) undoes with the header's Undo and closes the panel with Close conversation. Slice 2 of the [Conversation and history](roadmap/conversation-history.md) milestone, issue 461. Recorded by `claude-code/claude-opus-5-5` at 2026-11-29T16:00:00Z.
+
 * **Create**: A new milestone, [Conversation and history](roadmap/conversation-history.md), chosen by the owner after the UI redesign: History as a tab of the conversation panel, the floating panel moving freely with the pointer, and links between replies and versions, both ways (decisions [A105 to A107](decisions/decision-log.md), issues 460 to 463). [`APP-01` and `APP-05`](spec/app.md) say so; the roadmap's index and overview list it. Recorded by `claude-code/claude-opus-5-5` at 2026-11-29T14:00:00Z.
 
 * **Changed**: `AGENTS.md`'s current state says M4, the first release, is the current milestone, as the [roadmap](roadmap/m4-first-release.md) and `pnpm coverage` already did; that M2 and M3 are delivered with their closing reports waiting for the owner's sign-off; and that the UI redesign closed on 2026-11-29. It had said M2 was current. Recorded by `claude-code/claude-opus-5-5` at 2026-11-29T13:00:00Z.

@@ -39,6 +39,8 @@ type State = {
   id: string;
   title: string;
   viewport: typeof DESKTOP;
+  /** The folder of design/ its mockup is in; the UI redesign's unless given. */
+  folder?: string;
   /** Puts the app, already open on its first screen, into this state. */
   reach(page: Page): Promise<void>;
   /**
@@ -96,6 +98,29 @@ const STATES: State[] = [
     reach: async (page) => {
       await openTool(page);
       await openConversation(page, "float");
+    },
+  },
+  // Conversation and history (A105): the panel on its History tab, docked and on a phone.
+  {
+    id: "u-docked-history",
+    title: "Docked, History tab",
+    viewport: DESKTOP,
+    folder: "conversation-history",
+    reach: async (page) => {
+      await openTool(page);
+      await openConversation(page, "dock");
+      await page.getByRole("tab", { name: en["history.heading"] }).click();
+    },
+  },
+  {
+    id: "v-phone-history",
+    title: "Phone sheet, History tab",
+    viewport: PHONE,
+    folder: "conversation-history",
+    reach: async (page) => {
+      await openTool(page);
+      await openConversation(page);
+      await page.getByRole("tab", { name: en["history.heading"] }).click();
     },
   },
   {
@@ -388,7 +413,11 @@ async function shoot(browser: Browser, state: State, url: string) {
   const mockup = await browser.newPage({ viewport: viewport.mockup });
   // Offline, as render.mjs: nothing outside the file may load.
   await mockup.route(/^(?!file:)/, (route) => route.abort());
-  await mockup.goto(pathToFileURL(path.join(mockups, `${id}.html`)).href);
+  await mockup.goto(
+    pathToFileURL(
+      path.join(state.folder ? path.join(root, "design", state.folder) : mockups, `${id}.html`),
+    ).href,
+  );
   await mockup.waitForTimeout(300);
   await mockup.screenshot({ path: path.join(out, `${id}.mockup.png`) });
   const drawn = await measure(mockup, 0);

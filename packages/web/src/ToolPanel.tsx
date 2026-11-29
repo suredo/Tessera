@@ -38,6 +38,8 @@ type Props = {
   saved?: boolean;
   /** Restarts only the runtime after a data restore; keeps the header's open panels. */
   reload?: number;
+  /** Moves on each time something opens over the tool, such as History, which full screen would hide: the tool leaves full screen. */
+  leaveFullScreen?: number;
 };
 
 export function ToolPanel({
@@ -52,6 +54,7 @@ export function ToolPanel({
   details,
   saved = false,
   reload = 0,
+  leaveFullScreen = 0,
 }: Props) {
   const menuId = useId();
   const detailsId = useId();
@@ -75,7 +78,12 @@ export function ToolPanel({
   const [mode, setMode] = useState<Mode>(
     left?.mode === "minimized" ? "minimized" : left?.mode === "stopped" ? "stopped" : "starting",
   );
-  const [fullScreen, setFullScreen] = useState(false);
+  // Full screen holds while nothing has opened over the tool since: History opens in the
+  // conversation panel, which full screen hides (#466 review), so it leaves full screen, a change
+  // of layout only, and the running tool stays as it is (RUN-02).
+  const [fullScreenSince, setFullScreenSince] = useState<number | null>(null);
+  const fullScreen = fullScreenSince === leaveFullScreen;
+  const setFullScreen = (on: boolean) => setFullScreenSince(on ? leaveFullScreen : null);
   const [width, setWidth] = useState<Artifact["ui"]["width"]>("comfortable");
   // The question before a tool's first change through a connection, while it waits (A70).
   const [question, setQuestion] = useState<{ run: string; value: Question } | null>(null);
