@@ -2,6 +2,8 @@
 
 ## 2026-11-29
 
+* **Create**: The [connection offer check](code/evals/connection-offer.md) and its [live report](../evals/reports/2026-11-29-connection-offer.md): six requests through the real intent stage, all passed in six of the eight calls the owner approved on 2026-11-29 for A104 (issue 451). Recorded by `claude-code/claude-opus-5-5` at 2026-11-29T11:00:00Z.
+
 * **Changed**: The create stage no longer says tools can't reach the internet: a request it can't make, or makes in part, says a connection added in Settings would allow it, as A104 decided; its leftOut description says the same. The [generation](code/server/generation.md) and [contracts](code/contracts/package.md) docs say so. Slice 3 of [issue 451](https://github.com/suredo/Tessera/issues/451). Recorded by `claude-code/claude-opus-5-5` at 2026-11-29T10:00:00Z.
 
 * **Changed**: The connection a request needs is offered in the conversation as a card, as A104 decided: the [web app](code/web/package.md)'s `ConnectionOffer`, with Add and continue, Change it first and Not now; a service that needs a key opens the Settings form filled in, for the person to type it; once added, the request is asked again. Slice 2 of [issue 451](https://github.com/suredo/Tessera/issues/451). Recorded by `claude-code/claude-opus-5-5` at 2026-11-29T08:00:00Z.
