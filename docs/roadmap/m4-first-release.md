@@ -4,7 +4,7 @@ title: "M4: First release, v0.1"
 description: "Useful-immediately generation, more profiles, files and data providers, and the v0.1 acceptance run."
 tags: [roadmap, first-release]
 status: draft
-generated: { by: claude-code/claude-opus-5-5, at: 2026-11-15T23:24:29Z }
+generated: { by: claude-code/claude-opus-5-5, at: 2026-11-29T05:00:00Z }
 ---
 # M4: First release, v0.1 (size L, live budget about 140 calls)
 
@@ -16,6 +16,7 @@ generated: { by: claude-code/claude-opus-5-5, at: 2026-11-15T23:24:29Z }
 | "Useful immediately" generation guidance and checks (stated data, sensible defaults, labelled examples, no past-dated defaults) | UX-01, GEN-05 |
 | Three more profiles: items over time (T4), editing with files in/out (T14), and search results with selection (T7). Recurring chores combine item-list and time rules | VER-03, VER-05 |
 | Files in and out through the asset store (for the image editor, T14); connections to outside services for T7, which the person adds (ADR 0015), with images delivered as assets and videos opened on their own site | CAP-02, CAP-03, DATA-11 |
+| Tessera offers the connection a request needs, for the person to confirm in the conversation, and never says tools can't reach the internet when a connection would allow it (D13, A104, [#451](https://github.com/suredo/Tessera/issues/451)) | CAP-02, GEN-08, GEN-12, SEC-02 |
 | Connection boundary checks ([#349](https://github.com/suredo/Tessera/issues/349)) | CNX-01, CNX-02, CNX-03, CNX-04, CNX-05, CNX-06, CNX-07, CNX-08, CNX-09 |
 | File boundary checks ([#350](https://github.com/suredo/Tessera/issues/350)) | FIL-01, FIL-02, FIL-03, FIL-04, FIL-05 |
 | Details view complete (source, versions, checks, ledger, diagnostics) | UX-06, APP-09, OBS-01 |
