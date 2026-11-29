@@ -702,3 +702,26 @@ describe("a big tool made in two passes (GEN-17, GEN-08)", () => {
     });
   });
 });
+
+describe("a request needing a connection the person hasn't added (A104)", () => {
+  it("A104 GEN-12: the offer is said in plain words, and nothing is staged", async () => {
+    const { fake, seen } = deps({
+      kind: "connection_offer",
+      offer: {
+        service: "the Internet Archive",
+        purpose: "list videos from the archive.",
+        name: "archive",
+        origins: ["https://archive.org"],
+        auth: { kind: "none" },
+      },
+    });
+    const outcome = await carryOut("Videos from archive", null, fake);
+    expect(outcome.message).toBe(
+      "To list videos from the archive, a tool needs to reach the Internet Archive (https://archive.org), and you haven't added a connection to it. Add one in Settings, then ask again.",
+    );
+    // Never the old wording, and nothing was staged or opened.
+    expect(outcome.message).not.toContain("internet");
+    expect(seen.stagings).toEqual([]);
+    expect(outcome.openWorkspaceId).toBeUndefined();
+  });
+});

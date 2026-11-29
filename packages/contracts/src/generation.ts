@@ -1,4 +1,5 @@
 import { z } from "zod";
+import { connectionOfferSchema } from "./connection.ts";
 import { acceptanceChecksSchema } from "./acceptance.ts";
 import { discussionSchema } from "./intent.ts";
 import { STAGES } from "./provider.ts";
@@ -392,6 +393,11 @@ export const generateReplySchema = z
         ),
     }),
     z.strictObject({ kind: z.literal("open_saved"), savedToolId: z.string().min(1) }),
+    z
+      .strictObject({ kind: z.literal("connection_offer"), offer: connectionOfferSchema })
+      .describe(
+        "The request needs a service no connection of the person's reaches: the connection Tessera offers, which the person confirms before anything is added or made (A104).",
+      ),
     z
       .strictObject({ kind: z.literal("discussion"), answer: discussionSchema.shape.answer })
       .describe(

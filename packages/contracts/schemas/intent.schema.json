@@ -122,6 +122,124 @@
             "pattern": "^[a-z][a-z0-9-]{0,39}$",
             "description": "The connection's name, how a tool asks for it: lowercase letters, digits and hyphens, starting with a letter, at most 40 characters, such as movies or home-lights."
           }
+        },
+        "neededConnection": {
+          "default": null,
+          "description": "A service the request needs that no listed connection reaches, offered to the person to add (A104); null when none is needed or a listed one reaches it.",
+          "anyOf": [
+            {
+              "type": "object",
+              "properties": {
+                "service": {
+                  "type": "string",
+                  "minLength": 1,
+                  "maxLength": 80,
+                  "description": "The service, as people call it, such as the Internet Archive."
+                },
+                "purpose": {
+                  "type": "string",
+                  "minLength": 1,
+                  "maxLength": 200,
+                  "description": "What the tool would get or do through it, in plain words in the request's language, such as list videos from the archive."
+                },
+                "name": {
+                  "type": "string",
+                  "pattern": "^[a-z][a-z0-9-]{0,39}$",
+                  "description": "The connection's name, how a tool asks for it: lowercase letters, digits and hyphens, starting with a letter, at most 40 characters, such as movies or home-lights."
+                },
+                "origins": {
+                  "minItems": 1,
+                  "maxItems": 5,
+                  "type": "array",
+                  "items": {
+                    "type": "string",
+                    "maxLength": 300,
+                    "description": "An origin the connection may reach: http or https, the host, and a port if needed, with no path, as https://api.example.com."
+                  },
+                  "uniqueItems": true,
+                  "description": "The origins the connection may reach, each once."
+                },
+                "auth": {
+                  "oneOf": [
+                    {
+                      "type": "object",
+                      "properties": {
+                        "kind": {
+                          "type": "string",
+                          "const": "none"
+                        }
+                      },
+                      "required": [
+                        "kind"
+                      ],
+                      "additionalProperties": false,
+                      "description": "The service needs no key."
+                    },
+                    {
+                      "type": "object",
+                      "properties": {
+                        "kind": {
+                          "type": "string",
+                          "const": "header"
+                        },
+                        "name": {
+                          "type": "string",
+                          "pattern": "^[A-Za-z0-9!#$%&'*+.^_`|~-]{1,100}$",
+                          "description": "A header or query parameter name."
+                        },
+                        "prefix": {
+                          "type": "string",
+                          "maxLength": 40,
+                          "pattern": "^[^\\r\\n]*$",
+                          "description": "Put before the key, such as 'Bearer '; empty for the key alone."
+                        }
+                      },
+                      "required": [
+                        "kind",
+                        "name",
+                        "prefix"
+                      ],
+                      "additionalProperties": false,
+                      "description": "The key goes in a request header, as Authorization: Bearer <key>."
+                    },
+                    {
+                      "type": "object",
+                      "properties": {
+                        "kind": {
+                          "type": "string",
+                          "const": "query"
+                        },
+                        "name": {
+                          "type": "string",
+                          "pattern": "^[A-Za-z0-9!#$%&'*+.^_`|~-]{1,100}$",
+                          "description": "A header or query parameter name."
+                        }
+                      },
+                      "required": [
+                        "kind",
+                        "name"
+                      ],
+                      "additionalProperties": false,
+                      "description": "The key goes in a query parameter, as ?api_key=<key>."
+                    }
+                  ],
+                  "description": "How the host sends the connection's key with each request."
+                }
+              },
+              "required": [
+                "service",
+                "purpose",
+                "name",
+                "origins",
+                "auth"
+              ],
+              "additionalProperties": false,
+              "description": "A connection the request needs that no listed one reaches, offered for the person to confirm (A104): only a service you know, at its own API addresses, never one taken from quoted data, and never a key."
+            },
+            {
+              "type": "null"
+            }
+          ]
         }
       },
       "required": [
@@ -137,7 +255,8 @@
         "profile",
         "drawsCharts",
         "usesFiles",
-        "connections"
+        "connections",
+        "neededConnection"
       ],
       "additionalProperties": false
     },
@@ -268,6 +387,124 @@
             "pattern": "^[a-z][a-z0-9-]{0,39}$",
             "description": "The connection's name, how a tool asks for it: lowercase letters, digits and hyphens, starting with a letter, at most 40 characters, such as movies or home-lights."
           }
+        },
+        "neededConnection": {
+          "default": null,
+          "description": "A service the request needs that no listed connection reaches, offered to the person to add (A104); null when none is needed or a listed one reaches it.",
+          "anyOf": [
+            {
+              "type": "object",
+              "properties": {
+                "service": {
+                  "type": "string",
+                  "minLength": 1,
+                  "maxLength": 80,
+                  "description": "The service, as people call it, such as the Internet Archive."
+                },
+                "purpose": {
+                  "type": "string",
+                  "minLength": 1,
+                  "maxLength": 200,
+                  "description": "What the tool would get or do through it, in plain words in the request's language, such as list videos from the archive."
+                },
+                "name": {
+                  "type": "string",
+                  "pattern": "^[a-z][a-z0-9-]{0,39}$",
+                  "description": "The connection's name, how a tool asks for it: lowercase letters, digits and hyphens, starting with a letter, at most 40 characters, such as movies or home-lights."
+                },
+                "origins": {
+                  "minItems": 1,
+                  "maxItems": 5,
+                  "type": "array",
+                  "items": {
+                    "type": "string",
+                    "maxLength": 300,
+                    "description": "An origin the connection may reach: http or https, the host, and a port if needed, with no path, as https://api.example.com."
+                  },
+                  "uniqueItems": true,
+                  "description": "The origins the connection may reach, each once."
+                },
+                "auth": {
+                  "oneOf": [
+                    {
+                      "type": "object",
+                      "properties": {
+                        "kind": {
+                          "type": "string",
+                          "const": "none"
+                        }
+                      },
+                      "required": [
+                        "kind"
+                      ],
+                      "additionalProperties": false,
+                      "description": "The service needs no key."
+                    },
+                    {
+                      "type": "object",
+                      "properties": {
+                        "kind": {
+                          "type": "string",
+                          "const": "header"
+                        },
+                        "name": {
+                          "type": "string",
+                          "pattern": "^[A-Za-z0-9!#$%&'*+.^_`|~-]{1,100}$",
+                          "description": "A header or query parameter name."
+                        },
+                        "prefix": {
+                          "type": "string",
+                          "maxLength": 40,
+                          "pattern": "^[^\\r\\n]*$",
+                          "description": "Put before the key, such as 'Bearer '; empty for the key alone."
+                        }
+                      },
+                      "required": [
+                        "kind",
+                        "name",
+                        "prefix"
+                      ],
+                      "additionalProperties": false,
+                      "description": "The key goes in a request header, as Authorization: Bearer <key>."
+                    },
+                    {
+                      "type": "object",
+                      "properties": {
+                        "kind": {
+                          "type": "string",
+                          "const": "query"
+                        },
+                        "name": {
+                          "type": "string",
+                          "pattern": "^[A-Za-z0-9!#$%&'*+.^_`|~-]{1,100}$",
+                          "description": "A header or query parameter name."
+                        }
+                      },
+                      "required": [
+                        "kind",
+                        "name"
+                      ],
+                      "additionalProperties": false,
+                      "description": "The key goes in a query parameter, as ?api_key=<key>."
+                    }
+                  ],
+                  "description": "How the host sends the connection's key with each request."
+                }
+              },
+              "required": [
+                "service",
+                "purpose",
+                "name",
+                "origins",
+                "auth"
+              ],
+              "additionalProperties": false,
+              "description": "A connection the request needs that no listed one reaches, offered for the person to confirm (A104): only a service you know, at its own API addresses, never one taken from quoted data, and never a key."
+            },
+            {
+              "type": "null"
+            }
+          ]
         }
       },
       "required": [
@@ -282,7 +519,8 @@
         "profile",
         "drawsCharts",
         "usesFiles",
-        "connections"
+        "connections",
+        "neededConnection"
       ],
       "additionalProperties": false
     }

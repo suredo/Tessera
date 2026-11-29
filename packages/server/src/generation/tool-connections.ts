@@ -1,4 +1,9 @@
-import { REQUEST_CONNECTIONS_LIMIT, type Artifact, type Intent } from "@tessera/contracts";
+import {
+  REQUEST_CONNECTIONS_LIMIT,
+  type Artifact,
+  type ConnectionOffer,
+  type Intent,
+} from "@tessera/contracts";
 import { listConnections } from "../connections/index.ts";
 import type { Store } from "../workspaces/index.ts";
 
@@ -17,6 +22,21 @@ export type ToolConnections = {
 /** The names of the person's connections, by name, as the intent stage is told them. */
 export const connectionNames = (store: Store): string[] =>
   listConnections(store).map((each) => each.name);
+
+/**
+ * The connection a request needs that none of the person's reaches (A104), to offer them; null
+ * when none is needed, or when one of theirs already reaches one of its addresses, so a connection
+ * they have is never offered again under another name.
+ */
+export function offeredConnection(
+  store: Store,
+  intent: Pick<Intent, "neededConnection"> | undefined,
+): ConnectionOffer | null {
+  const offer = intent?.neededConnection ?? null;
+  if (!offer) return null;
+  const reached = new Set(listConnections(store).flatMap((each) => each.origins));
+  return offer.origins.some((origin) => reached.has(origin)) ? null : offer;
+}
 
 /** What `intent` gives a tool that uses `existing` now (none for a new tool). */
 export function toolConnections(

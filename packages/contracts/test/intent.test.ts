@@ -19,11 +19,25 @@ const base = {
   drawsCharts: false,
   usesFiles: false,
   connections: [],
+  neededConnection: null,
 };
 const withoutFeatures: Record<string, unknown> = { kind: "create", ...base };
 delete withoutFeatures["features"];
 
+const archive = {
+  service: "the Internet Archive",
+  purpose: "list videos from the archive",
+  name: "archive",
+  origins: ["https://archive.org"],
+  auth: { kind: "none" },
+};
+
 const valid: Record<string, unknown> = {
+  "a tool that needs a connection the person hasn't added (A104)": {
+    kind: "create",
+    ...base,
+    neededConnection: archive,
+  },
   "a new tool": { kind: "create", ...base },
   "opening a saved tool": { ...base, kind: "open_saved", savedToolId: "tool-42", features: [] },
   "a style edit in Portuguese": {
@@ -55,6 +69,11 @@ const invalid: Record<string, unknown> = {
   "open_saved without a tool ID (CON-02)": { ...base, kind: "open_saved" },
   "a tool ID on another kind (CON-02)": { ...base, kind: "create", savedToolId: "tool-42" },
   "an unknown kind": { ...base, kind: "delete_everything" },
+  "an offered connection carrying a key (A104)": {
+    ...base,
+    kind: "create",
+    neededConnection: { ...archive, key: "made-up-key" },
+  },
   "a missing field": withoutFeatures,
   "a field the contract doesn't have": { ...base, kind: "create", confidence: 0.9 },
   "a language that isn't a BCP 47 tag": { ...base, kind: "create", language: "English" },

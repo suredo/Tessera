@@ -1,5 +1,9 @@
 import { z } from "zod";
-import { connectionNameSchema, REQUEST_CONNECTIONS_LIMIT } from "./connection.ts";
+import {
+  connectionNameSchema,
+  connectionOfferSchema,
+  REQUEST_CONNECTIONS_LIMIT,
+} from "./connection.ts";
 import { profileIdSchema } from "./profiles.ts";
 
 // The intent stage's answer (GEN-01): what a request asks for, so the host can route it. Drafted
@@ -84,6 +88,13 @@ const common = {
     .default([])
     .describe(
       "The person's connections, only from those listed, that the tool reaches once the request is done, by name; [] when none (CAP-02, A74).",
+    ),
+  // Absent in answers recorded before offers existed, which read as none.
+  neededConnection: connectionOfferSchema
+    .nullable()
+    .default(null)
+    .describe(
+      "A service the request needs that no listed connection reaches, offered to the person to add (A104); null when none is needed or a listed one reaches it.",
     ),
 };
 
