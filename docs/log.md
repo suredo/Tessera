@@ -2,6 +2,8 @@
 
 ## 2026-11-29
 
+* **Changed**: The create stage no longer says tools can't reach the internet: a request it can't make, or makes in part, says a connection added in Settings would allow it, as A104 decided; its leftOut description says the same. The [generation](code/server/generation.md) and [contracts](code/contracts/package.md) docs say so. Slice 3 of [issue 451](https://github.com/suredo/Tessera/issues/451). Recorded by `claude-code/claude-opus-5-5` at 2026-11-29T10:00:00Z.
+
 * **Changed**: The connection a request needs is offered in the conversation as a card, as A104 decided: the [web app](code/web/package.md)'s `ConnectionOffer`, with Add and continue, Change it first and Not now; a service that needs a key opens the Settings form filled in, for the person to type it; once added, the request is asked again. Slice 2 of [issue 451](https://github.com/suredo/Tessera/issues/451). Recorded by `claude-code/claude-opus-5-5` at 2026-11-29T08:00:00Z.
 
 * **Changed**: A request that needs a service none of the person's connections reaches gets that connection offered, as A104 decided, instead of "Tessera can't make that": the [intent](code/server/intent.md) stage's neededConnection field, the [contracts](code/contracts/package.md)' `connectionOfferSchema` and the connection-offer reply, the [pipeline](code/server/generation.md)'s `offeredConnection`, and the [web app](code/web/package.md)'s plain words for it, pointing to Settings until the next slice offers it in one click. Slice 1 of [issue 451](https://github.com/suredo/Tessera/issues/451). Recorded by `claude-code/claude-opus-5-5` at 2026-11-29T06:30:00Z.
