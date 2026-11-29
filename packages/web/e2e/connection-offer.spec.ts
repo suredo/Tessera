@@ -14,6 +14,11 @@ import { selectWorkspace } from "./support/workspace-actions.ts";
 // model's answers come from a script (ENG-11); Chrome at 1280 px (TEST-06), on a temporary data
 // folder (ENG-19). The tool made calls no service when it starts.
 
+// Nothing here is about speed. Each test starts its own Tessera and loads the app, and two open
+// tools, inside its time; with the full browser suite running, that passed the 30 s default on CI
+// before the first click (#457's CI).
+test.describe.configure({ timeout: 90_000 });
+
 const intent = (fields: Partial<Intent> & { kind: Intent["kind"] }): Intent =>
   ({
     interfacePart: null,
