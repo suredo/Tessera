@@ -1050,12 +1050,17 @@ button.primary {
 .split.docked.conversation-open:not(.sheet):has(.tool-panel:not(.full-screen)) .split-divider {
   z-index: 2;
 }
-/* Floating: about 380 px, 24 px in from the side and below the tool's 64 px header (12 px from
-   the bottom in a lower corner), as in b-chat-floating. */
+/* Floating: about 380 px, wherever the person put it (A106): --chat-x and --chat-y say how far
+   across and down the space it moves in, 1.5rem in from the sides and 0.75rem from the top and
+   bottom, so it stays inside the window. Top right is where b-chat-floating draws it, 24 px in
+   and 5.5rem down, below the tool's 64 px header. */
 .split.floating .split-first {
   position: absolute;
   z-index: 2;
   width: min(23.75rem, calc(100% - 1rem));
+  left: calc(1.5rem + max(0px, 100% - 3rem - min(23.75rem, 100% - 1rem)) * var(--chat-x, 1));
+  /* The panel's height leaves 7.75rem, so it moves 6.25rem down, between 0.75rem and 0.75rem. */
+  top: calc(0.75rem + 6.25rem * var(--chat-y, 0.76));
   /* The mockup's 688 of 812 px: 88 px above, 36 px below. */
   height: calc(100% - 7.75rem);
   box-sizing: border-box;
@@ -1064,21 +1069,31 @@ button.primary {
   box-shadow: 0 16px 55px #29362e24;
   grid-area: 1 / 1 / 2 / -1;
 }
-.split.top-right .split-first {
-  top: 5.5rem;
-  right: 1.5rem;
+/* Dragged by its header: it follows the pointer, lifted, as in t-dragging. */
+.split.floating:not(.sheet) .conversation-head {
+  cursor: grab;
+  touch-action: none;
 }
-.split.top-left .split-first {
-  top: 5.5rem;
-  left: 1.5rem;
+.split.moving .conversation-head {
+  cursor: grabbing;
+  user-select: none;
+  background: var(--host-bubble);
+  border-radius: 0.8125rem 0.8125rem 0 0;
 }
-.split.bottom-right .split-first {
-  bottom: 0.75rem;
-  right: 1.5rem;
+.split.moving .split-first {
+  box-shadow: 0 26px 80px #29362e3d;
+  transform: rotate(-0.4deg);
 }
-.split.bottom-left .split-first {
-  bottom: 0.75rem;
-  left: 1.5rem;
+@media (prefers-reduced-motion: reduce) {
+  .split.moving .split-first {
+    transform: none;
+  }
+}
+.conversation-move-hint {
+  margin: 0;
+  padding: 0.375rem 0.5rem;
+  font-size: 0.75rem;
+  color: var(--ui-text-secondary);
 }
 /* Docked: a plain column beside the tool, a line its edge, the divider just left of it. */
 .split.docked .split-first {
@@ -1193,34 +1208,6 @@ button.primary {
   outline: 3px solid var(--ui-accent);
   outline-offset: -3px;
 }
-.conversation-corners {
-  display: grid;
-  grid-template-columns: 1fr 1fr;
-  gap: 4px;
-  margin-top: 0.3rem !important;
-  padding: 0.3rem 0.3rem 0.4rem !important;
-  border-top: 1px solid var(--ui-divider) !important;
-}
-.conversation-corners legend {
-  float: left;
-  grid-column: 1 / -1;
-  padding: 0.5rem 0.75rem;
-  font-size: 0.75rem;
-  color: var(--ui-text-secondary);
-}
-.conversation-corners label {
-  display: flex;
-  align-items: center;
-  gap: 5px;
-  min-height: 44px;
-  padding: 0 0.375rem;
-  font-size: 0.75rem;
-  white-space: nowrap;
-  cursor: pointer;
-}
-.conversation-corners input {
-  accent-color: var(--ui-accent);
-}
 .split-first > .chat,
 .conversation-tab > .chat {
   flex: 1;
@@ -1288,7 +1275,9 @@ button.primary {
 .split-divider:focus-visible {
   background-color: var(--ui-accent-soft);
 }
-.split.dragging .split-second {
+.split.dragging .split-second,
+.split.moving .split-second,
+.split.pressed .split-second {
   pointer-events: none;
   user-select: none;
 }

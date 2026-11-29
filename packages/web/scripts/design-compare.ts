@@ -41,6 +41,8 @@ type State = {
   viewport: typeof DESKTOP;
   /** The folder of design/ its mockup is in; the UI redesign's unless given. */
   folder?: string;
+  /** Leaves the pointer where `reach` put it, such as mid-drag, rather than moving it away. */
+  holdsPointer?: boolean;
   /** Puts the app, already open on its first screen, into this state. */
   reach(page: Page): Promise<void>;
   /**
@@ -110,6 +112,22 @@ const STATES: State[] = [
       await openTool(page);
       await openConversation(page, "dock");
       await page.getByRole("tab", { name: en["history.heading"] }).click();
+    },
+  },
+  // Free movement (A106): held partway through a drag by its header, so the shot shows it lifted.
+  {
+    id: "t-dragging",
+    title: "Floating panel, dragged",
+    viewport: DESKTOP,
+    folder: "conversation-history",
+    holdsPointer: true,
+    reach: async (page) => {
+      await openTool(page);
+      await openConversation(page, "float");
+      const tab = (await page.getByRole("tab", { name: en["chat.label"] }).boundingBox())!;
+      await page.mouse.move(tab.x + tab.width / 2, tab.y + tab.height / 2);
+      await page.mouse.down();
+      await page.mouse.move(tab.x - 340, tab.y + 60, { steps: 6 });
     },
   },
   {
@@ -368,7 +386,7 @@ async function shootApp(
     await app.goto(url);
     await state.reach(app);
     // Nothing hovered, so no hover style shows or is measured.
-    await app.mouse.move(0, 0);
+    if (!state.holdsPointer) await app.mouse.move(0, 0);
     // Let panels finish opening and the tool finish drawing.
     await app.waitForTimeout(700);
     await app.screenshot({ path: path.join(out, file) });
