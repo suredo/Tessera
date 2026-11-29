@@ -15,7 +15,7 @@ The goal was that the tool comes first: it opens at its declared width with the 
 
 ## What was delivered
 
-37 pull requests merged, #409 to #450 (#409, #410, #417, #419, #421 to #436, #438, #443 to #450), each reviewed by Codex before merging. Issues #411 to #415, #420 and #440 to #442 are closed; #416 closes with this report.
+29 pull requests merged, #409 to #450 (#409, #410, #417, #419, #421 to #436, #438, #443 to #450), each reviewed by Codex before merging. Issues #411 to #415, #420 and #440 to #442 are closed; #416 closes with this report.
 
 | Deliverable | Pull requests | Result |
 | --- | --- | --- |
