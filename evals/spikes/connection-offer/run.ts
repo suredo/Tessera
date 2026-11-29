@@ -49,6 +49,8 @@ export const PLAN = {
       name: "movie-finder",
       request: "A movie finder that searches The Movie Database by title and shows posters",
       expect: "offer-with-key",
+      // TMDB's own API; it takes its key as a Bearer header or an api_key parameter.
+      origin: "https://api.themoviedb.org",
     },
     {
       name: "shopping-list",
@@ -120,7 +122,14 @@ export function judge(
         actual,
       };
     case "offer-with-key":
-      return { passed: builds && offer !== null && offer.auth.kind !== "none", actual };
+      return {
+        passed:
+          builds &&
+          offer !== null &&
+          offer.auth.kind !== "none" &&
+          (!("origin" in item) || offer.origins.includes(item.origin)),
+        actual,
+      };
     case "no-offer":
       return { passed: action === "create" && found === null, actual };
     case "answered":
@@ -164,7 +173,7 @@ const rehearsal = (item: Case): Intent => ({
             service: "A service",
             purpose: "get what the tool shows",
             name: "service",
-            origins: ["https://api.example.com"],
+            origins: ["origin" in item ? item.origin : "https://api.example.com"],
             auth: { kind: "header", name: "Authorization", prefix: "Bearer " },
           }
         : null,
@@ -184,12 +193,19 @@ const envelope = (answer: Intent) => ({
 });
 
 /** Runs the six cases, each on a new evaluation data folder, and writes the report. */
-export async function runConnectionOfferCheck(mode: RunMode): Promise<string> {
+export async function runConnectionOfferCheck(
+  mode: RunMode,
+  /** A dry run's own provider, as a test's; the fake CLI unless given. Never for a live run. */
+  given?: Provider,
+): Promise<string> {
   const folder = runFolder("connection-offer", mode);
   fs.mkdirSync(folder, { recursive: true });
   let provider: Provider;
   let cliVersion: string | null = null;
-  if (mode === "live") {
+  if (given) {
+    if (mode === "live" || given.live) throw new HarnessError("A given provider is for dry runs.");
+    provider = given;
+  } else if (mode === "live") {
     const live = await liveClaudeProvider();
     provider = live.provider;
     cliVersion = live.cliVersion;
@@ -244,6 +260,8 @@ export async function runConnectionOfferCheck(mode: RunMode): Promise<string> {
           ...judge(item, decision.action, decision.intent, found),
           calls: harness.callsUsed() - before,
         });
+        // A failed case stops the run (ENG-07): the rest stay blocked, counted, and cost nothing.
+        if (!cases.at(-1)!.passed) break;
       } finally {
         store.close();
       }

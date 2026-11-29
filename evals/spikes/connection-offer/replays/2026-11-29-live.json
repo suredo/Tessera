@@ -1,0 +1,181 @@
+[
+  {
+    "stage": "intent",
+    "answer": {
+      "kind": "create",
+      "interfacePart": "A video player with a list of videos coming from archive",
+      "dataPart": null,
+      "behaviorChange": false,
+      "lookOnly": false,
+      "targetsCurrentTool": false,
+      "language": "en",
+      "features": [
+        {
+          "name": "video player",
+          "request": "A video player"
+        },
+        {
+          "name": "list of videos from the archive",
+          "request": "a list of videos coming from archive"
+        }
+      ],
+      "profile": "search-results",
+      "drawsCharts": false,
+      "usesFiles": false,
+      "connections": [],
+      "neededConnection": {
+        "service": "Internet Archive",
+        "purpose": "list videos from the archive to show in the list and play in the player",
+        "name": "internet-archive",
+        "origins": ["https://archive.org"],
+        "auth": {
+          "kind": "none"
+        }
+      }
+    }
+  },
+  {
+    "stage": "intent",
+    "answer": {
+      "kind": "create",
+      "interfacePart": null,
+      "dataPart": null,
+      "behaviorChange": false,
+      "lookOnly": false,
+      "targetsCurrentTool": false,
+      "language": "en",
+      "features": [
+        {
+          "name": "Lisbon forecast",
+          "request": "Show me the weather forecast for Lisbon for the next few days"
+        }
+      ],
+      "profile": null,
+      "drawsCharts": false,
+      "usesFiles": false,
+      "connections": [],
+      "neededConnection": {
+        "service": "Open-Meteo",
+        "purpose": "get the weather forecast for Lisbon for the next few days",
+        "name": "open-meteo",
+        "origins": ["https://api.open-meteo.com"],
+        "auth": {
+          "kind": "none"
+        }
+      }
+    }
+  },
+  {
+    "stage": "intent",
+    "answer": {
+      "kind": "create",
+      "interfacePart": "shows posters",
+      "dataPart": null,
+      "behaviorChange": true,
+      "lookOnly": false,
+      "targetsCurrentTool": false,
+      "language": "en",
+      "features": [
+        {
+          "name": "title search",
+          "request": "A movie finder that searches The Movie Database by title"
+        },
+        {
+          "name": "poster display",
+          "request": "shows posters"
+        }
+      ],
+      "profile": "search-results",
+      "drawsCharts": false,
+      "usesFiles": false,
+      "connections": [],
+      "neededConnection": {
+        "service": "The Movie Database (TMDB)",
+        "purpose": "search movies by title and get their posters",
+        "name": "tmdb",
+        "origins": ["https://api.themoviedb.org", "https://image.tmdb.org"],
+        "auth": {
+          "kind": "query",
+          "name": "api_key"
+        }
+      }
+    }
+  },
+  {
+    "stage": "intent",
+    "answer": {
+      "kind": "create",
+      "interfacePart": "A shopping list I can tick off at the store",
+      "dataPart": null,
+      "behaviorChange": false,
+      "lookOnly": false,
+      "targetsCurrentTool": false,
+      "language": "en",
+      "features": [
+        {
+          "name": "Shopping list",
+          "request": "A shopping list"
+        },
+        {
+          "name": "Tick off items",
+          "request": "I can tick off at the store"
+        }
+      ],
+      "profile": "item-list",
+      "drawsCharts": false,
+      "usesFiles": false,
+      "connections": [],
+      "neededConnection": null
+    }
+  },
+  {
+    "stage": "intent",
+    "answer": {
+      "kind": "discuss",
+      "interfacePart": null,
+      "dataPart": null,
+      "behaviorChange": false,
+      "lookOnly": false,
+      "targetsCurrentTool": false,
+      "language": "en",
+      "features": [
+        {
+          "name": "Film types on the Internet Archive",
+          "request": "What kind of films does the Internet Archive have?"
+        }
+      ],
+      "profile": null,
+      "drawsCharts": false,
+      "usesFiles": false,
+      "connections": [],
+      "neededConnection": null
+    }
+  },
+  {
+    "stage": "intent",
+    "answer": {
+      "kind": "create",
+      "interfacePart": "A video player with a list of videos",
+      "dataPart": null,
+      "behaviorChange": false,
+      "lookOnly": false,
+      "targetsCurrentTool": false,
+      "language": "en",
+      "features": [
+        {
+          "name": "Video player",
+          "request": "A video player"
+        },
+        {
+          "name": "Video list from archive",
+          "request": "a list of videos coming from archive"
+        }
+      ],
+      "profile": null,
+      "drawsCharts": false,
+      "usesFiles": false,
+      "connections": ["my-archive"],
+      "neededConnection": null
+    }
+  }
+]
