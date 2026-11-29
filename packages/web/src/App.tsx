@@ -942,6 +942,7 @@ export function App() {
                 <ToolPanel
                   key={current.id}
                   reload={reloads}
+                  leaveFullScreen={focusTab}
                   workspace={current}
                   navigation={drawerOpener}
                   onDataChanged={() => setToolChanges((n) => n + 1)}

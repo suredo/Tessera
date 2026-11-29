@@ -172,6 +172,29 @@ test("APP-01, APP-11: entering full screen dismisses More and leaves its control
   await clickToolAction(page, en["tool.leaveFullScreen"]);
   await expect(page.locator(".tool-panel.full-screen")).toHaveCount(0);
 });
+test("APP-05, RUN-02: History from full screen leaves it, shows its tab and keeps the running tool (A105, #466 review)", async ({
+  page,
+}) => {
+  await open(page);
+  await tool(page).getByLabel("Note").fill("Unfinished note");
+  const frame = page.locator(".tool-frame iframe");
+  await frame.evaluate((element) => {
+    element.dataset["kept"] = "same-runtime";
+  });
+  await clickToolAction(page, en["tool.fullScreen"]);
+  await expect(page.locator(".tool-panel.full-screen")).toBeVisible();
+  await openToolHistory(page);
+  // Full screen would hide the panel, so the tool leaves it, and History shows on its tab.
+  await expect(page.locator(".tool-panel.full-screen")).toHaveCount(0);
+  await expect(page.getByRole("tab", { name: en["history.heading"] })).toHaveAttribute(
+    "aria-selected",
+    "true",
+  );
+  await expect(page.getByRole("region", { name: en["history.heading"] })).toBeVisible();
+  // On a phone the sheet makes the tool inert only while the sheet itself is shown.
+  await expect(frame).toHaveAttribute("data-kept", "same-runtime");
+  await expect(tool(page).getByLabel("Note")).toHaveValue("Unfinished note");
+});
 test("APP-03, APP-04: the header renames the workspace and saves a separate variant", async ({
   page,
 }) => {
