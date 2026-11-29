@@ -1,5 +1,6 @@
 import type {
   Connection,
+  ConnectionInput,
   SavedTool,
   SetupReport,
   Trash as TrashList,
@@ -35,6 +36,7 @@ import { Workspaces } from "./Workspaces.tsx";
 import { WorkspaceActions } from "./WorkspaceActions.tsx";
 import { WorkspaceDrawer } from "./WorkspaceDrawer.tsx";
 import { HostIcon } from "./HostIcon.tsx";
+import { ConnectionOffer } from "./ConnectionOffer.tsx";
 
 // The host's main screen (APP-01, APP-02, APP-03): workspaces in a modal drawer over the open
 // workspace's chat and tool. With no workspaces it invites the person to describe what they need, with no
@@ -60,6 +62,8 @@ type EmptyProps = {
   /** The running request's stage and elapsed time (GEN-16). */
   progress?: Progress;
   cancelControl?: React.ReactNode;
+  /** A connection the request needs, offered to add and go on (A104). */
+  connectionOffer?: React.ReactNode;
   /** The details view, for requests that made no tool (APP-09, GEN-10). */
   details?: React.ReactNode;
   /** What was asked and answered here, with no workspace to keep it in (APP-01). */
@@ -77,6 +81,7 @@ export function EmptyState({
   requesting = false,
   progress,
   cancelControl,
+  connectionOffer,
   details,
   chat = [],
 }: EmptyProps) {
@@ -109,6 +114,7 @@ export function EmptyState({
               </div>
             )}
             {cancelControl}
+            {connectionOffer}
             {/* Its details, such as why a request failed, as a quiet link (APP-09, A103). */}
             {details}
           </Chat>
@@ -239,6 +245,14 @@ export function App() {
   const [settled, setSettled] = useState(false);
   const [cancelProblem, setCancelProblem] = useState("");
   const [dataOffer, setDataOffer] = useState<RequestOutcome["dataOffer"]>();
+  // A connection the last request needs, with that request and the workspace it was asked in (none
+  // on the first run), to ask again there once it is added (A104). It is offered only while that
+  // workspace is open, and goes when the person opens another (#455 review).
+  const [connectionOffer, setConnectionOffer] = useState<{
+    offer: NonNullable<RequestOutcome["connectionOffer"]>;
+    request: string;
+    workspaceId: string | null;
+  } | null>(null);
   // The last turn on its way to being kept: the next request waits for it, so the server reads it
   // as the conversation before that request (A62).
   const keeping = useRef<Promise<void>>(Promise.resolve());
@@ -434,6 +448,7 @@ export function App() {
     if (id !== openId) {
       setChatOpen(false);
       setExpanded(false);
+      setConnectionOffer(null);
     }
     setOpenId(id);
     remember(id);
@@ -502,6 +517,7 @@ export function App() {
     setCancelProblem("");
     setRequesting(true);
     setOffer(null);
+    setConnectionOffer(null);
     // Changes waiting for review in this chat's workspace: the request may answer them in words.
     const waiting = dataOffer && dataOffer.workspaceId === openId ? dataOffer : undefined;
     setDataOffer(undefined);
@@ -527,6 +543,9 @@ export function App() {
         },
       );
       setDataOffer(owner.stopped ? undefined : outcome.dataOffer);
+      if (outcome.connectionOffer && !owner.stopped) {
+        setConnectionOffer({ offer: outcome.connectionOffer, request: text, workspaceId: askedIn });
+      }
       // After Cancel the outcome is already known: say it now, not after the bounded refresh.
       if (owner.stopped && !outcome.savedToolId) {
         reply(
@@ -592,6 +611,39 @@ export function App() {
       say(error);
     }
   };
+  // The person agreed to the connection the request needs: it is added, checked by the host as the
+  // Settings form's is, and the request is asked again (A104). A refusal is said, and the offer
+  // stays for them to change.
+  const addOfferedConnection = async (connection: ConnectionInput): Promise<boolean> => {
+    // Only where it was asked: a request is never carried out against another workspace (APP-03).
+    if (!connectionOffer || connectionOffer.workspaceId !== openId) return false;
+    try {
+      await ask("connections.add", { connection });
+    } catch (error) {
+      if (error instanceof HostError) setNotice(error.message);
+      else report(error);
+      return false;
+    }
+    const { request: again } = connectionOffer;
+    setConnectionOffer(null);
+    setNotice(t("connections.addedNotice", { name: connection.name }));
+    await loadConnections();
+    await request(again);
+    return true;
+  };
+  const declineConnectionOffer = () => {
+    setConnectionOffer(null);
+    setNotice(t("connectionOffer.declined"));
+  };
+  const connectionOfferCard = connectionOffer && connectionOffer.workspaceId === openId && (
+    <ConnectionOffer
+      key={connectionOffer.offer.name + connectionOffer.request}
+      offer={connectionOffer.offer}
+      working={requesting}
+      onAdd={addOfferedConnection}
+      onDecline={declineConnectionOffer}
+    />
+  );
   const takeDataOffer = async (approve: boolean) => {
     if (!dataOffer || requesting) return;
     const owner = control.current;
@@ -792,6 +844,7 @@ export function App() {
           requesting={requesting}
           progress={progress}
           cancelControl={cancelControl}
+          connectionOffer={connectionOfferCard}
           details={<Details workspace={null} changes={settledRequests} />}
           chat={chat.messages(null)}
         />
@@ -1070,6 +1123,7 @@ export function App() {
         {dataOffer && (
           <DataChangeOffer offer={dataOffer} working={requesting} onChoose={takeDataOffer} />
         )}
+        {connectionOfferCard}
         {/* A saved tool the request matched: the person chooses (GEN-18). */}
         {offer && (
           <p className="offer">

@@ -523,6 +523,17 @@ export const en = {
   "connections.add": "Add",
   "connections.cancel": "Cancel",
   "connections.addedNotice": "{name} is added.",
+  "connectionOffer.heading": "Add a connection to {service}?",
+  "connectionOffer.intro":
+    "To {purpose}, Tessera needs to reach {service}. Nothing is added unless you agree, and you can remove it in Settings at any time.",
+  "connectionOffer.keyNone": "None needed",
+  "connectionOffer.keyHeader": "Yours, sent in the {header} header",
+  "connectionOffer.keyQuery": "Yours, sent in the address as {parameter}",
+  "connectionOffer.add": "Add and continue",
+  "connectionOffer.change": "Change it first",
+  "connectionOffer.decline": "Not now",
+  "connectionOffer.declined":
+    "Nothing was added. You can add a connection in Settings whenever you want.",
   "connections.badName":
     "Give a name of lowercase letters, digits and hyphens that starts with a letter, at most 40 characters.",
   "connections.noAddress": "Give at least one address.",
