@@ -1,3 +1,7 @@
+# Decided after the UI redesign sign-off
+
+* [D13. Tessera offers the connection a request needs](d13-offered-connections.md) - Whether Tessera proposes a missing connection in the conversation for the person to confirm, instead of sending them to Settings first (decide after the UI redesign sign-off).
+
 # Decided when M5 starts
 
 * [D9. Engine modularity](d09-engine-modularity.md) - Whether splitting reusable engines is enforced or guidance (decide when M5 starts).
