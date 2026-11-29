@@ -94,7 +94,7 @@ describe("a request needing a connection the person hasn't added (A104)", () => 
     store.close();
   });
 
-  it("A104: a connection the person has that reaches the address is never offered again", async () => {
+  it("A104: a connection the person has that reaches the address is used under its own name, and the tool is made", async () => {
     const store = await folder();
     addConnection(store, {
       name: "my-archive",
@@ -102,12 +102,38 @@ describe("a request needing a connection the person hasn't added (A104)", () => 
       auth: { kind: "none" },
       key: null,
     });
-    const { provider } = scripted({
-      stage: "intent",
-      value: intent({ kind: "unsupported", neededConnection: ARCHIVE }),
-    });
+    const sample = { statusCode: 200, contentType: "application/json", body: '{"response":{}}' };
+    const { provider, calls } = scripted(
+      // The intent stage knows connections by name only, so it found none and offered one.
+      { stage: "intent", value: intent({ kind: "unsupported", neededConnection: ARCHIVE }) },
+      {
+        stage: "create",
+        value: {
+          outcome: "tool",
+          name: "Archive videos",
+          summary: "Lists videos from the archive.",
+          code: {
+            html: '<p id="text">Videos</p>',
+            css: "",
+            js:
+              'tessera.call("connection.request", { connection: "my-archive", method: "GET", path: "/search" })' +
+              '.then((a) => { document.getElementById("text").textContent = String(a.statusCode); });',
+          },
+          data: { schema: { type: "object" }, reusableDefaults: {}, initialState: {} },
+          capabilities: ["connection"],
+          connections: { "my-archive": { samples: { "/search": sample } } },
+          uiMode: "standard",
+        },
+      },
+    );
     const reply = await generate(store, provider, DEFAULT_ROUTES, { request: "Archive videos" });
-    expect(reply).toEqual({ kind: "answer", answer: "unsupported" });
+    // Never offered again, and never refused: the request is built with the person's own one.
+    expect(reply).toMatchObject({ kind: "candidate", capabilities: ["connection"] });
+    if (reply.kind !== "candidate") return;
+    expect(Object.keys(reply.connections)).toEqual(["my-archive"]);
+    // Creation was told the connection by its own name and address.
+    expect(calls[1]!.prompt).toContain('[{"name":"my-archive","origins":["https://archive.org"]}]');
+    expect(listConnections(store).map((each) => each.name)).toEqual(["my-archive"]);
     store.close();
   });
 

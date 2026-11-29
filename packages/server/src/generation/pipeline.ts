@@ -1,7 +1,7 @@
 import type { AcceptanceChecks, GenerateRequest } from "@tessera/contracts";
 import type { GenerationResult } from "./result.ts";
 import { candidateMount } from "../host/index.ts";
-import { decideIntent, recordLists } from "../intent/index.ts";
+import { decideIntent, recordLists, type IntentDecision } from "../intent/index.ts";
 import type { OpenTool, RepairClass } from "../prompts/index.ts";
 import { ProviderError, type Provider, type Routes } from "../providers/index.ts";
 import { saveVersion, loadVersion } from "../versions/index.ts";
@@ -21,7 +21,7 @@ import { generateEdit } from "./edit-pipeline.ts";
 import type { SmokeRepairContext } from "./smoke.ts";
 import { changeData, type OfferData } from "./data-action.ts";
 import { twoPassPlan, type TwoPassOptions } from "./two-pass.ts";
-import { connectionNames, offeredConnection, toolConnections } from "./tool-connections.ts";
+import { connectionNames, neededConnection, toolConnections } from "./tool-connections.ts";
 import { DEFAULT_STAGE_TIME_LIMITS, type StageTimeLimits } from "./time-limits.ts";
 
 // A request, carried out as far as the server goes (GEN-01, GEN-04): the intent stage decides
@@ -37,6 +37,27 @@ const OFFERS_CONNECTIONS: ReadonlySet<string> = new Set([
   "mixed",
   "unsupported",
 ]);
+
+/**
+ * A decision given one of the person's connections the intent didn't name: the intent lists it, so
+ * the request's tool may use it within the usual limit (A74), and an unsupported request, which
+ * the connection now makes possible, is built: a new tool, or a change to the open one when it is
+ * about that tool.
+ */
+function withConnection(
+  decision: IntentDecision,
+  name: string,
+  toolOpen: boolean,
+  request: string,
+): IntentDecision {
+  const intent = {
+    ...decision.intent,
+    connections: [...new Set([...(decision.intent.connections ?? []), name])],
+  };
+  if (decision.action !== "unsupported") return { ...decision, intent };
+  const action = !toolOpen ? "create" : intent.targetsCurrentTool ? "edit" : "new_tool";
+  return { action, interfacePart: request, intent };
+}
 
 /** The plain sentence for a candidate still failing the host's checks after its repairs (GEN-09). */
 const CHECKS_FAILED = "The tool Tessera made didn't pass its checks, so nothing was changed.";
@@ -99,9 +120,14 @@ export async function generate(
   // A request that needs a service none of the person's connections reaches gets that connection
   // offered first, whether it builds, changes or was found impossible without one; nothing is built
   // until the person adds it, and nothing is added without them (A104).
-  const offer = offeredConnection(store, decision.intent);
-  if (offer && OFFERS_CONNECTIONS.has(decision.action)) {
-    return { kind: "connection_offer", offer };
+  // When one of the person's connections already reaches it, the request uses that one, by its own
+  // name, and what was unsupported without it is built (A104, #454 review).
+  const needed = neededConnection(store, decision.intent);
+  if (needed?.kind === "offer" && OFFERS_CONNECTIONS.has(decision.action)) {
+    return { kind: "connection_offer", offer: needed.offer };
+  }
+  if (needed?.kind === "have" && OFFERS_CONNECTIONS.has(decision.action)) {
+    decision = withConnection(decision, needed.name, open !== null, input.request);
   }
   switch (decision.action) {
     case "open_saved":

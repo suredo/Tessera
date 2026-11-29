@@ -24,18 +24,21 @@ export const connectionNames = (store: Store): string[] =>
   listConnections(store).map((each) => each.name);
 
 /**
- * The connection a request needs that none of the person's reaches (A104), to offer them; null
- * when none is needed, or when one of theirs already reaches one of its addresses, so a connection
- * they have is never offered again under another name.
+ * The connection a request needs (A104): none; one of the person's that already reaches one of its
+ * addresses, by name, so the request uses it and it is never offered again under another name (the
+ * intent stage is told connections by name only, so it can't see that one reaches the service); or
+ * the offer itself, when none of theirs does.
  */
-export function offeredConnection(
+export function neededConnection(
   store: Store,
   intent: Pick<Intent, "neededConnection"> | undefined,
-): ConnectionOffer | null {
+): { kind: "offer"; offer: ConnectionOffer } | { kind: "have"; name: string } | null {
   const offer = intent?.neededConnection ?? null;
   if (!offer) return null;
-  const reached = new Set(listConnections(store).flatMap((each) => each.origins));
-  return offer.origins.some((origin) => reached.has(origin)) ? null : offer;
+  const have = listConnections(store).find((each) =>
+    each.origins.some((origin) => offer.origins.includes(origin)),
+  );
+  return have ? { kind: "have", name: have.name } : { kind: "offer", offer };
 }
 
 /** What `intent` gives a tool that uses `existing` now (none for a new tool). */
