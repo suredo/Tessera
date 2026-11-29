@@ -1,7 +1,12 @@
 import fs from "node:fs";
 import os from "node:os";
 import path from "node:path";
-import { CHAT_MESSAGES_KEPT, CHAT_TEXT_LIMIT, HOST_ACTIONS } from "@tessera/contracts";
+import {
+  CHAT_MESSAGES_KEPT,
+  CHAT_TEXT_LIMIT,
+  HOST_ACTIONS,
+  type Artifact,
+} from "@tessera/contracts";
 import { afterEach, describe, expect, it } from "vitest";
 import { z } from "zod";
 import { ARCHIVE_LIMITS, exportWorkspace, readZip } from "../src/archives/index.ts";
@@ -9,7 +14,8 @@ import { addToChat, listChat, searchChat, searchWords } from "../src/chat/index.
 import { answerHost } from "../src/host/index.ts";
 import { openDataFolder, type DataFolder } from "../src/storage/index.ts";
 import { deleteWorkspace, emptyTrash, listTrash, restoreWorkspace } from "../src/trash/index.ts";
-import { createWorkspace } from "../src/workspaces/index.ts";
+import { saveVersion } from "../src/versions/index.ts";
+import { addWorkspaceVersion, createWorkspace } from "../src/workspaces/index.ts";
 
 // A workspace's chat (APP-01, APP-03, ADR 0011): kept with its workspace, in order, through
 // the trash and back, removed with it for good, and never in an export.
@@ -28,6 +34,17 @@ async function folder(): Promise<DataFolder> {
   });
   return store;
 }
+
+// A small tool, for a workspace with a version (A107).
+const artifact: Artifact = {
+  contractVersion: 5,
+  connections: {},
+  code: { html: "<ul></ul>", css: "", js: "" },
+  data: { schemaVersion: 1, schema: { type: "object" }, defaults: { items: [] }, migrations: [] },
+  capabilities: [],
+  pins: [],
+  ui: { standardVersion: 1, mode: "standard", width: "comfortable" },
+};
 
 const turn = (request: string, reply: string) => [
   { from: "person" as const, text: request },
@@ -141,6 +158,53 @@ describe("the chat's host actions (APP-01, CON-01)", () => {
     }
     expect(listChat(store, id)).toEqual([]);
     expect(Object.keys(HOST_ACTIONS)).toEqual(expect.arrayContaining(["chat.list", "chat.add"]));
+  });
+
+  it("A107, CON-04: keeps the version a reply made, and refuses one on a person's message, with no tool open or that the workspace lacks", async () => {
+    const store = await folder();
+    const { id } = createWorkspace(store, "Shopping");
+    const version = (number?: number) => (number === undefined ? {} : { version: number });
+    // Before: no version, as messages from before have none.
+    addToChat(store, id, turn("A list", "Ready."));
+    expect(listChat(store, id).every((message) => !("version" in message))).toBe(true);
+    // A version the workspace doesn't have, on the person's message, or with nothing open.
+    const refused = [
+      { workspaceId: id, messages: [{ from: "tessera", text: "Done.", ...version(1) }] },
+      { workspaceId: id, messages: [{ from: "person", text: "Hi", ...version(1) }] },
+      { workspaceId: null, messages: [{ from: "tessera", text: "Done.", ...version(1) }] },
+    ];
+    for (const args of refused) {
+      expect(answerHost(store, { action: "chat.add", args })).toMatchObject({
+        ok: false,
+        error: { code: "refused" },
+      });
+    }
+    expect(
+      answerHost(store, {
+        action: "chat.add",
+        args: { workspaceId: id, messages: [{ from: "tessera", text: "Done.", version: 0 }] },
+      }),
+    ).toMatchObject({ ok: false, error: { code: "invalid" } });
+    expect(listChat(store, id)).toHaveLength(2);
+    // A version it has: kept and listed with the reply.
+    addWorkspaceVersion(store, id, saveVersion(store.db, artifact));
+    const kept = answerHost(store, {
+      action: "chat.add",
+      args: {
+        workspaceId: id,
+        messages: [
+          { from: "person", text: "Add prices" },
+          { from: "tessera", text: "Done.", version: 1 },
+        ],
+      },
+    });
+    expect(kept).toMatchObject({ ok: true, result: { messages: [{}, { version: 1 }] } });
+    expect(listChat(store, id).map((message) => message.version)).toEqual([
+      undefined,
+      undefined,
+      undefined,
+      1,
+    ]);
   });
 
   it("APP-03: refuses a workspace in the trash in plain words", async () => {

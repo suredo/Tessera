@@ -20,6 +20,7 @@ const messageRow = z.object({
   speaker: z.enum(CHAT_SPEAKERS),
   text: z.string(),
   added_at: z.string(),
+  version: z.number().nullable().optional(),
 });
 
 const asMessage = (row: z.infer<typeof messageRow>): ChatMessage => ({
@@ -27,6 +28,7 @@ const asMessage = (row: z.infer<typeof messageRow>): ChatMessage => ({
   from: row.speaker,
   text: row.text,
   at: row.added_at,
+  ...(row.version ? { version: row.version } : {}),
 });
 
 /**
@@ -54,7 +56,7 @@ export function listChat(store: Store, workspaceId: string | null): ChatMessage[
   return store.db
     .all(
       messageRow,
-      `SELECT number, speaker, text, added_at FROM ${table} WHERE ${where} ORDER BY number`,
+      `SELECT number, speaker, text, added_at${workspaceId === null ? "" : ", version"} FROM ${table} WHERE ${where} ORDER BY number`,
       ...params,
     )
     .map(asMessage);
@@ -72,6 +74,19 @@ export function addToChat(
 ): ChatMessage[] {
   return store.db.transaction(() => {
     const { table, where, params } = thread(store, workspaceId);
+    // A version only on Tessera's replies, and only one the workspace has (A107).
+    for (const entry of entries) {
+      if (entry.version === undefined) continue;
+      if (entry.from !== "tessera") throw new Error("Only Tessera's replies name a version.");
+      if (workspaceId === null) throw new Error("With no tool open, there is no version to name.");
+      const found = store.db.get(
+        z.object({ n: z.number() }),
+        "SELECT COUNT(*) AS n FROM workspace_versions WHERE workspace_id = ? AND number = ?",
+        workspaceId,
+        entry.version,
+      );
+      if (!found?.n) throw new Error(`The workspace has no version ${entry.version}.`);
+    }
     const last =
       store.db.get(
         z.object({ last: z.number().nullable() }),
@@ -95,12 +110,13 @@ export function addToChat(
         );
       else
         store.db.run(
-          "INSERT INTO chat_messages (workspace_id, number, speaker, text, added_at) VALUES (?, ?, ?, ?, ?)",
+          "INSERT INTO chat_messages (workspace_id, number, speaker, text, added_at, version) VALUES (?, ?, ?, ?, ?, ?)",
           workspaceId,
           message.number,
           message.from,
           message.text,
           message.at,
+          message.version ?? null,
         );
     }
     // Numbers keep counting, so a message's number never changes when older ones go.

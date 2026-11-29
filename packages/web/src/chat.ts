@@ -54,12 +54,17 @@ export type Chat = {
   /**
    * Ends the running request with Tessera's reply, in the workspace it belongs to: the one it
    * made, or the one that was open, or the empty screen's chat with none. It is kept there; if
-   * keeping it fails, it is still shown for as long as the page is open.
+   * keeping it fails, it is still shown for as long as the page is open. `version` is the
+   * version the request made, if any (A107).
    */
-  answered: (asked: Asked, target: string | null, reply: string) => Promise<void>;
+  answered: (asked: Asked, target: string | null, reply: string, version?: number) => Promise<void>;
   /** A reply with no request of its own, such as a review's outcome, kept like a turn's. */
   said: (target: string | null, reply: string) => Promise<void>;
 };
+
+// A version only in a workspace's chat; the empty screen's has none.
+const made = (target: string | null, version: number | undefined) =>
+  target !== null && version ? { version } : {};
 
 /** The chat for the open workspace, read again whenever another workspace opens. */
 export function useChat(openId: string | null): Chat {
@@ -127,12 +132,12 @@ export function useChat(openId: string | null): Chat {
       }));
       return { workspaceId, message };
     },
-    answered: (asked, target, reply) =>
+    answered: (asked, target, reply, version) =>
       keep(
         target,
         [
           { from: "person", text: asked.message.text },
-          { from: "tessera", text: fitted(reply) },
+          { from: "tessera", text: fitted(reply), ...made(target, version) },
         ],
         asked,
       ),

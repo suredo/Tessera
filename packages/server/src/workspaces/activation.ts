@@ -125,8 +125,13 @@ export function activateVersion(
 
     options.beforeWrites?.();
     replaceData(store, workspace, data);
-    appendVersion(store, id, hash, options.note);
+    const added = appendVersion(store, id, hash, options.note);
     options.afterWrites?.();
-    return { ok: true, workspace: existingWorkspace(store, id), migrationCount };
+    return {
+      ok: true,
+      workspace: existingWorkspace(store, id),
+      version: added.index,
+      migrationCount,
+    };
   });
 }

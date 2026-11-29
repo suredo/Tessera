@@ -1,5 +1,5 @@
 import { z } from "zod";
-import { versionHashSchema, workspaceSchema } from "./workspace.ts";
+import { versionHashSchema, workspaceSchema, workspaceVersionSchema } from "./workspace.ts";
 
 // Activating a tool version (DATA-10, RUN-03): once a candidate has passed its checks in the
 // staging panel, the host page asks the server to make it the workspace's current version. The
@@ -64,6 +64,11 @@ export const activationReplySchema = z
     z.strictObject({
       ok: z.literal(true),
       workspace: workspaceSchema,
+      version: workspaceVersionSchema.shape.index
+        .optional()
+        .describe(
+          "The number History gives the version this activation added, which the request's reply keeps (A107); absent when the version was already the current one, so nothing was added.",
+        ),
       migrationCount: z.int().nonnegative().describe("How many migrations the data went through."),
     }),
     z.strictObject({

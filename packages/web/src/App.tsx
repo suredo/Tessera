@@ -542,10 +542,16 @@ export function App() {
     let madeIn: string | null = null;
     const asked = chat.asking(askedIn, text);
     let replied = false;
-    const reply = (message: string, target: string | null = madeIn ?? askedIn) => {
+    // The reply keeps the version its request activated, in the workspace it is kept in (A107).
+    const reply = (
+      message: string,
+      target: string | null = madeIn ?? askedIn,
+      made?: RequestOutcome["madeVersion"],
+    ) => {
       if (replied) return;
       replied = true;
-      keeping.current = chat.answered(asked, target, message).catch(() => undefined);
+      const version = made && made.workspaceId === target ? made.number : undefined;
+      keeping.current = chat.answered(asked, target, message, version).catch(() => undefined);
       tellReply(message, target);
     };
     const owner = new RequestControl();
@@ -589,6 +595,7 @@ export function App() {
         reply(
           outcome.message || t("request.failedPlain"),
           outcome.openWorkspaceId ?? madeIn ?? askedIn,
+          outcome.madeVersion,
         );
         setSettled(true);
       }
@@ -617,6 +624,7 @@ export function App() {
       reply(
         outcome.message || t("request.failedPlain"),
         outcome.openWorkspaceId ?? madeIn ?? askedIn,
+        outcome.madeVersion,
       );
     } catch (error) {
       reply(
