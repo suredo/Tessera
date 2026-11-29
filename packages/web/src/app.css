@@ -698,6 +698,48 @@ button.primary {
   border-radius: var(--ui-radius-panel);
   padding: 0.75rem 1rem;
 }
+/* The connection a request needs, offered in the conversation (A104): the host's, set apart like
+   the question above, its facts beside their names, then its actions. */
+.connection-offer {
+  max-width: 100%;
+  margin-top: var(--ui-space-3);
+  overflow-wrap: anywhere;
+  border: 1px solid var(--host-card-border);
+  border-radius: 12px;
+  padding: 14px 16px;
+  background: var(--ui-surface);
+}
+.connection-offer h2 {
+  margin: 0;
+  font-size: 1rem;
+}
+.connection-offer > p {
+  margin: 6px 0 0;
+  font-size: 0.875rem;
+  color: var(--ui-text-secondary);
+}
+.connection-offer dl {
+  display: grid;
+  grid-template-columns: max-content 1fr;
+  gap: 4px 16px;
+  margin: 12px 0 0;
+  font-size: 0.875rem;
+}
+.connection-offer dt {
+  color: var(--ui-text-secondary);
+}
+.connection-offer dd {
+  margin: 0;
+}
+.connection-offer-actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--ui-space-2);
+  margin-top: 12px;
+}
+.connection-offer .connection-form {
+  margin-top: 12px;
+}
 .write-question .write-text {
   white-space: pre-wrap;
   max-height: 12rem;

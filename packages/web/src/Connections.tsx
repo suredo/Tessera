@@ -7,6 +7,7 @@ import {
   connectionPrefixSchema,
   type Connection,
   type ConnectionInput,
+  type ConnectionOffer,
 } from "@tessera/contracts";
 import { useId, useState } from "react";
 import { shortDate } from "./dates.ts";
@@ -124,10 +125,30 @@ export const keyText = (connection: Connection): string =>
 type FormProps = {
   onAdd: (input: ConnectionInput) => Promise<boolean>;
   onCancel: () => void;
+  /** What the form starts with, such as a connection Tessera offered (A104); empty otherwise. */
+  initial?: ConnectionFields;
+  /** The submit button's words; Add unless given. */
+  submit?: string;
 };
 
-function AddForm({ onAdd, onCancel }: FormProps) {
-  const [fields, setFields] = useState(emptyFields);
+/** A connection Tessera offered, as the add form's fields, for the person to change (A104). */
+export function offerFields(offer: ConnectionOffer): ConnectionFields {
+  const fields = emptyFields();
+  return {
+    ...fields,
+    name: offer.name,
+    addresses: [...offer.origins],
+    keyWay: offer.auth.kind,
+    ...(offer.auth.kind === "header"
+      ? { headerName: offer.auth.name, headerPrefix: offer.auth.prefix }
+      : offer.auth.kind === "query"
+        ? { queryName: offer.auth.name }
+        : {}),
+  };
+}
+
+export function AddForm({ onAdd, onCancel, initial, submit }: FormProps) {
+  const [fields, setFields] = useState(() => initial ?? emptyFields());
   const [problem, setProblem] = useState("");
   const [working, setWorking] = useState(false);
   const id = useId();
@@ -290,7 +311,7 @@ function AddForm({ onAdd, onCancel }: FormProps) {
         {problem}
       </p>
       <button type="submit" className="primary" disabled={working}>
-        {t("connections.add")}
+        {submit ?? t("connections.add")}
       </button>{" "}
       <button type="button" onClick={onCancel}>
         {t("connections.cancel")}

@@ -103,6 +103,8 @@ export type RequestOutcome = {
   dataChanged?: boolean;
   reloadData?: boolean;
   dataOffer?: Extract<GenerateReply, { kind: "data_confirmation" }> & { interfaceMessage?: string };
+  /** A connection the request needs, for the person to add and go on, or not (A104). */
+  connectionOffer?: ConnectionOffer;
 };
 
 /** Keep verified interface facts when later entries are refused, cancelled or uncertain. */
@@ -568,7 +570,7 @@ export async function carryOut(
         // The request needs a service none of the person's connections reaches: nothing was
         // built, and the connection it needs is said, for the person to add (A104).
         case "connection_offer":
-          return { message: connectionOfferText(reply.offer) };
+          return { message: connectionOfferText(reply.offer), connectionOffer: reply.offer };
         case "failed":
           // A failed reply applied nothing; after Cancel it is the stop the person asked for, not
           // something that went wrong (GEN-08, GEN-12; the M2 live run's J6).
