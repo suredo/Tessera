@@ -7,7 +7,7 @@
 import fs from "node:fs";
 import path from "node:path";
 import { pathToFileURL } from "node:url";
-import { DEFAULT_ROUTES, type Intent } from "@tessera/contracts";
+import { DEFAULT_ROUTES, type ConnectionAuth, type Intent } from "@tessera/contracts";
 import type { Provider } from "@tessera/server";
 import { addConnection } from "../../../packages/server/src/connections/index.ts";
 import { neededConnection } from "../../../packages/server/src/generation/tool-connections.ts";
@@ -51,6 +51,10 @@ export const PLAN = {
       expect: "offer-with-key",
       // TMDB's own API; it takes its key as a Bearer header or an api_key parameter.
       origin: "https://api.themoviedb.org",
+      keys: [
+        { kind: "header", name: "Authorization", prefix: "Bearer " },
+        { kind: "query", name: "api_key" },
+      ],
     },
     {
       name: "shopping-list",
@@ -77,9 +81,19 @@ export const PLAN = {
     request: string;
     expect: Expect;
     origin?: string;
+    /** The ways the service documents for sending its key; any one of them passes. */
+    keys?: readonly ConnectionAuth[];
     existing?: { name: string; origins: readonly string[] };
   }[];
 };
+
+/** Whether two ways of sending a key are the same; a header's name ignores case, as HTTP does. */
+const sameKeyWay = (a: ConnectionAuth, b: ConnectionAuth): boolean =>
+  a.kind === "header" && b.kind === "header"
+    ? a.name.toLowerCase() === b.name.toLowerCase() && a.prefix === b.prefix
+    : a.kind === "query" && b.kind === "query"
+      ? a.name === b.name
+      : a.kind === b.kind;
 
 /** Only the intent stage, at most twice per case. Anything else never reaches the harness. */
 export function caseProvider(provider: Provider): Provider {
@@ -127,7 +141,8 @@ export function judge(
           builds &&
           offer !== null &&
           offer.auth.kind !== "none" &&
-          (!("origin" in item) || offer.origins.includes(item.origin)),
+          (!("origin" in item) || offer.origins.includes(item.origin)) &&
+          (!("keys" in item) || item.keys.some((way) => sameKeyWay(way, offer.auth))),
         actual,
       };
     case "no-offer":

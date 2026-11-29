@@ -14,7 +14,7 @@ generated: { by: claude-code/claude-opus-5-5, at: 2026-11-29T12:00:00Z }
 
 Checks the intent stage's offer of a connection a request needs (A104, [issue 451](https://github.com/suredo/Tessera/issues/451)) against the real model. The owner approved at most eight live calls on 2026-11-29: six requests, one intent call each on the intent route, the cheapest, with a second call per case only if the stage asks again. No tool is made, and no other stage is called. The [live check](../../../evals/reports/2026-11-29-connection-offer.md) passed all six cases in six calls.
 
-The cases: archive videos with no connections (offers archive.org, no key); a weather forecast (offers a service needing no key); a movie finder on The Movie Database (offers TMDB's own API, https://api.themoviedb.org, with a key); a shopping list (offers nothing); a question about the archive (answered, never an offer); and archive videos when the person has `my-archive` at archive.org (uses it, never offers it again).
+The cases: archive videos with no connections (offers archive.org, no key); a weather forecast (offers a service needing no key); a movie finder on The Movie Database (offers TMDB's own API, https://api.themoviedb.org, with its key as TMDB documents it: an Authorization: Bearer header or an api_key parameter); a shopping list (offers nothing); a question about the archive (answered, never an offer); and archive videos when the person has `my-archive` at archive.org (uses it, never offers it again).
 
 # Entry points
 

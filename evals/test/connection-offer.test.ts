@@ -111,6 +111,20 @@ it("A104 (#457 review): the movie finder needs TMDB's own API with a key, never 
   ).toBe(false);
   // TMDB without a key fails; with its parameter or a Bearer header, it passes.
   expect(offered("movie-finder", tmdb)).toBe(false);
+  // A key sent in a way TMDB doesn't document fails: another header, prefix or parameter.
+  expect(
+    offered("movie-finder", {
+      ...tmdb,
+      auth: { kind: "header", name: "X-Api-Key", prefix: "Bearer " },
+    }),
+  ).toBe(false);
+  expect(
+    offered("movie-finder", {
+      ...tmdb,
+      auth: { kind: "header", name: "Authorization", prefix: "Token " },
+    }),
+  ).toBe(false);
+  expect(offered("movie-finder", { ...tmdb, auth: { kind: "query", name: "key" } })).toBe(false);
   expect(offered("movie-finder", { ...tmdb, auth: { kind: "query", name: "api_key" } })).toBe(true);
   expect(
     offered("movie-finder", {
