@@ -101,6 +101,8 @@ export const en = {
   "request.clarify": "Tessera isn't sure what to make. Say a little more about what you need.",
   "request.unsupported": "That's something a tool on this computer can't do.",
   "request.cannot": "Tessera can't make that.\n{reason}",
+  "request.connectionOffer":
+    "To {purpose}, a tool needs to reach {service} ({address}), and you haven't added a connection to it. Add one in Settings, then ask again.",
   "request.split": "Please send the change to the tool and the change to its entries separately.",
   "request.notYet":
     "Please send the change to the tool and the change to its entries separately for now.",

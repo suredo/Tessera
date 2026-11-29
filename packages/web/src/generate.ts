@@ -13,6 +13,7 @@ import {
   type FinishDataRequest,
   type FollowUpRequest,
   type DataReply,
+  type ConnectionOffer,
 } from "@tessera/contracts";
 import {
   acceptanceChecks,
@@ -163,6 +164,14 @@ export const withLeftOut = (message: string, leftOut: readonly string[] | undefi
         parts: leftOut.map((part) => part.replace(/[.\s]+$/, "")).join("; "),
       })
     : message;
+
+/** What a request needs from a service none of the person's connections reaches, in plain words (A104). */
+export const connectionOfferText = (offer: ConnectionOffer): string =>
+  t("request.connectionOffer", {
+    purpose: offer.purpose.replace(/[.\s]+$/, ""),
+    service: offer.service,
+    address: offer.origins.join(", "),
+  });
 
 /** Data success is reported only after its transaction, never for a proposed patch. */
 export function dataOutcome(reply: GenerateReply): RequestOutcome {
@@ -556,6 +565,10 @@ export async function carryOut(
         // A question or an idea, answered in words: nothing was built or changed (GEN-19).
         case "discussion":
           return { message: reply.answer };
+        // The request needs a service none of the person's connections reaches: nothing was
+        // built, and the connection it needs is said, for the person to add (A104).
+        case "connection_offer":
+          return { message: connectionOfferText(reply.offer) };
         case "failed":
           // A failed reply applied nothing; after Cancel it is the stop the person asked for, not
           // something that went wrong (GEN-08, GEN-12; the M2 live run's J6).
