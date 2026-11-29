@@ -28,9 +28,44 @@ export function keyShare(key: string, share: number, min: number = SPLIT.min): n
   if (key === "End") return SPLIT.max;
   return undefined;
 }
-// In the order the position menu shows them, two to a row.
-const CORNERS = ["top-right", "top-left", "bottom-right", "bottom-left"] as const;
-type Corner = (typeof CORNERS)[number];
+/**
+ * Where the floating panel sits (A106): how far across and down the space it can move in, each
+ * from 0 to 1, so it stays inside the window however the window changes.
+ */
+export type Place = { x: number; y: number };
+const clamp01 = (value: number) => Math.min(1, Math.max(0, value));
+// The four corners it had before, as places: the top ones 5.5rem down, as they were.
+const TOP = 0.76;
+const CORNER_PLACES: Readonly<Record<string, Place>> = {
+  "top-right": { x: 1, y: TOP },
+  "top-left": { x: 0, y: TOP },
+  "bottom-right": { x: 1, y: 1 },
+  "bottom-left": { x: 0, y: 1 },
+};
+/** The place kept, or the corner kept before free movement, or the top right. */
+export function placeFrom(kept: string | null, corner: string | null): Place {
+  try {
+    const value = JSON.parse(kept ?? "null") as unknown;
+    if (
+      value !== null &&
+      typeof value === "object" &&
+      typeof (value as Place).x === "number" &&
+      typeof (value as Place).y === "number" &&
+      Number.isFinite((value as Place).x) &&
+      Number.isFinite((value as Place).y)
+    ) {
+      return { x: clamp01((value as Place).x), y: clamp01((value as Place).y) };
+    }
+  } catch {
+    // Not a place: the corner kept before, if any.
+  }
+  return CORNER_PLACES[corner ?? ""] ?? CORNER_PLACES["top-right"]!;
+}
+/** How far one arrow key moves the panel, as a share of the space it moves in. */
+const STEP = 0.05;
+// The space the panel moves in: 1.5rem in from the sides, and 6.25rem down, as tall as it is.
+const SIDE = 24;
+const DOWN_REM = 6.25;
 const read = (key: string) => {
   try {
     return localStorage.getItem(key);
@@ -100,9 +135,22 @@ export function Split({
   const [position, setPosition] = useState(() =>
     read("tessera.chatPosition") === "docked" ? "docked" : "floating",
   );
-  const [corner, setCorner] = useState<Corner>(
-    () => CORNERS.find((item) => item === read("tessera.chatCorner")) ?? "top-right",
+  const [place, setPlace] = useState<Place>(() =>
+    placeFrom(read("tessera.chatPlace"), read("tessera.chatCorner")),
   );
+  // While the panel is dragged: where the pointer and the panel started, and the space it has.
+  const moving = useRef<{
+    px: number;
+    py: number;
+    from: Place;
+    across: number;
+    down: number;
+    /** Set once the pointer has moved far enough to be a drag, not a click on a tab. */
+    started: boolean;
+  } | null>(null);
+  const [lifted, setLifted] = useState(false);
+  const [pressed, setPressed] = useState(false);
+  const [moved, setMoved] = useState("");
   // The share the person chose, if any; until then the conversation opens at SPLIT.initial px.
   const [chosen, setChosen] = useState(() => {
     const value = Number(read("tessera.chatWidth"));
@@ -148,10 +196,91 @@ export function Split({
       focusOnOpen.current = false;
     }
   }, [visible]);
-  const move = (next: Corner) => {
-    setCorner(next);
-    keep("tessera.chatCorner", next);
+  const move = (next: Place) => {
+    const kept = { x: clamp01(next.x), y: clamp01(next.y) };
+    setPlace(kept);
+    keep("tessera.chatPlace", JSON.stringify(kept));
+    return kept;
   };
+  // Where the pointer has taken the panel, from where it started.
+  const followed = (event: { clientX: number; clientY: number }, from = moving.current!) => {
+    return {
+      x:
+        from.across > 0
+          ? clamp01(from.from.x + (event.clientX - from.px) / from.across)
+          : from.from.x,
+      y: from.down > 0 ? clamp01(from.from.y + (event.clientY - from.py) / from.down) : from.from.y,
+    };
+  };
+  // Dragged by its header, the grip and tabs included but not Position or Close: once the pointer
+  // has moved a few pixels it follows it, and stays where it is dropped; a click on a tab without
+  // moving still chooses the tab (A106).
+  const startMoving = (event: React.PointerEvent<HTMLElement>) => {
+    if (position !== "floating" || sheet || event.button !== 0) return;
+    if (
+      (event.target as Element).closest(
+        "button:not(.conversation-drag):not([role='tab']), [popover]",
+      )
+    )
+      return;
+    const panel = event.currentTarget.closest<HTMLElement>(".split-first");
+    const area = box.current;
+    if (!panel || !area) return;
+    const outer = area.getBoundingClientRect();
+    const inner = panel.getBoundingClientRect();
+    moving.current = {
+      px: event.clientX,
+      py: event.clientY,
+      from: place,
+      across: outer.width - 2 * SIDE - inner.width,
+      down: DOWN_REM * parseFloat(getComputedStyle(document.documentElement).fontSize),
+      started: false,
+    };
+    // The page follows the pointer until it is let go, wherever it goes; meanwhile the tool
+    // ignores it, so a quick move over the tool's frame isn't lost.
+    setPressed(true);
+    const follow = (next: PointerEvent) => {
+      const now = moving.current;
+      if (!now) return;
+      if (!now.started) {
+        if (Math.hypot(next.clientX - now.px, next.clientY - now.py) < 4) return;
+        now.started = true;
+        setLifted(true);
+      }
+      setPlace(followed(next, now));
+    };
+    const stop = () => {
+      document.removeEventListener("pointermove", follow);
+      document.removeEventListener("pointerup", drop);
+      document.removeEventListener("pointercancel", drop);
+      stopMoving.current = null;
+    };
+    const drop = (next: PointerEvent) => {
+      const now = moving.current;
+      moving.current = null;
+      stop();
+      setPressed(false);
+      setLifted(false);
+      if (!now?.started) return;
+      if (next.type === "pointerup") move(followed(next, now));
+      else setPlace(now.from);
+      // A drag that ends over a tab doesn't choose it: the click that follows this release, in
+      // the same task, is dropped.
+      const swallow = (click: MouseEvent) => {
+        click.preventDefault();
+        click.stopPropagation();
+      };
+      document.addEventListener("click", swallow, { capture: true, once: true });
+      setTimeout(() => document.removeEventListener("click", swallow, { capture: true }), 0);
+    };
+    document.addEventListener("pointermove", follow);
+    document.addEventListener("pointerup", drop);
+    document.addEventListener("pointercancel", drop);
+    stopMoving.current = stop;
+  };
+  // A panel that goes away mid-drag stops following the pointer.
+  const stopMoving = useRef<(() => void) | null>(null);
+  useEffect(() => () => stopMoving.current?.(), []);
   // Where the focus goes once the panel has closed: the control that opened it, such as History,
   // or Open conversation. Given after it closes, as a sheet leaves the tool inert until then.
   const returnTo = useRef<HTMLElement | null>(null);
@@ -207,16 +336,19 @@ export function Split({
       className={[
         "split",
         position,
-        corner,
         visible && "conversation-open",
         sheet && "sheet",
         dragging && "dragging",
+        lifted && "moving",
+        pressed && "pressed",
       ]
         .filter(Boolean)
         .join(" ")}
       style={
         {
           "--chat-share": chosen === null ? SPLIT.initial + "px" : share + "%",
+          "--chat-x": place.x,
+          "--chat-y": place.y,
         } as React.CSSProperties
       }
     >
@@ -267,43 +399,34 @@ export function Split({
           }
         }}
       >
-        <header className="conversation-head">
+        <header className="conversation-head" onPointerDown={startMoving}>
           {position === "floating" && !sheet && (
             <button
               type="button"
               className="icon-button conversation-drag"
               aria-label={t("chat.move")}
               title={t("chat.move")}
-              onPointerDown={(event) => {
-                event.currentTarget.setPointerCapture(event.pointerId);
-                setDragging(true);
-              }}
-              onPointerUp={(event) => {
-                if (!event.currentTarget.hasPointerCapture(event.pointerId)) return;
-                const rect = box.current!.getBoundingClientRect();
-                move(
-                  ((event.clientY < rect.y + rect.height / 2 ? "top" : "bottom") +
-                    "-" +
-                    (event.clientX < rect.x + rect.width / 2 ? "left" : "right")) as Corner,
-                );
-              }}
-              onLostPointerCapture={() => setDragging(false)}
               onKeyDown={(event) => {
-                if (!event.key.startsWith("Arrow")) return;
-                event.preventDefault();
-                const vertical =
-                  event.key === "ArrowUp"
-                    ? "top"
-                    : event.key === "ArrowDown"
-                      ? "bottom"
-                      : corner.split("-")[0];
-                const horizontal =
+                // Arrow keys move it in steps, and say where it is now (APP-11).
+                const step =
                   event.key === "ArrowLeft"
-                    ? "left"
+                    ? { x: -STEP, y: 0 }
                     : event.key === "ArrowRight"
-                      ? "right"
-                      : corner.split("-")[1];
-                move((vertical + "-" + horizontal) as Corner);
+                      ? { x: STEP, y: 0 }
+                      : event.key === "ArrowUp"
+                        ? { x: 0, y: -STEP }
+                        : event.key === "ArrowDown"
+                          ? { x: 0, y: STEP }
+                          : null;
+                if (!step) return;
+                event.preventDefault();
+                const now = move({ x: place.x + step.x, y: place.y + step.y });
+                setMoved(
+                  t("chat.moved", {
+                    across: Math.round(now.x * 100),
+                    down: Math.round(now.y * 100),
+                  }),
+                );
               }}
             >
               <HostIcon name="grip" />
@@ -353,8 +476,8 @@ export function Split({
             {t("chat.positionShort")}
             <span aria-hidden="true">⌄</span>
           </button>
-          {/* Float or dock, then, while floating, the corner: radio groups, so arrow keys move
-              between choices, and a choice moves the panel at once. */}
+          {/* Float or dock, a radio group, so arrow keys move between them; then, while floating,
+              how to move it (A106). */}
           <div id={menuId} popover="auto" className="conversation-menu">
             <fieldset>
               <legend className="visually-hidden">{t("chat.position")}</legend>
@@ -375,21 +498,7 @@ export function Split({
               ))}
             </fieldset>
             {position === "floating" && (
-              <fieldset className="conversation-corners">
-                <legend>{t("chat.corner")}</legend>
-                {CORNERS.map((item) => (
-                  <label key={item}>
-                    <input
-                      type="radio"
-                      name={`${id}-corner`}
-                      value={item}
-                      checked={corner === item}
-                      onChange={() => move(item)}
-                    />
-                    {t(`chat.${item}`)}
-                  </label>
-                ))}
-              </fieldset>
+              <p className="conversation-move-hint">{t("chat.corner")}</p>
             )}
           </div>
           <button
@@ -403,6 +512,10 @@ export function Split({
             <HostIcon name="close" />
           </button>
         </header>
+        {/* Where the keyboard moved it, said once. */}
+        <p role="status" className="visually-hidden">
+          {moved}
+        </p>
         {history ? (
           <>
             {/* Both stay mounted, so each keeps its scroll while the other is shown. */}

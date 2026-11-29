@@ -155,11 +155,8 @@ test.describe("desktop", () => {
     const position = panel.getByRole("button", { name: en["chat.position"], exact: true });
     await position.click();
     await expect(chosen(page, en["chat.float"])).toBeChecked();
-    // A corner choice moves the panel at once, and arrow keys move between corners.
-    await page.getByRole("radio", { name: en["chat.top-left"], exact: true }).check();
-    expect((await panel.boundingBox())!.x).toBeLessThan(100);
-    await page.keyboard.press("ArrowLeft");
-    await expect(chosen(page, en["chat.top-right"])).toBeChecked();
+    // No corners: the menu says how to move it instead (A106).
+    await expect(page.locator(".conversation-menu")).toContainText(en["chat.corner"]);
     // Escape closes the menu first, then the conversation.
     await page.keyboard.press("Escape");
     await expect(page.locator(".conversation-menu")).toBeHidden();
@@ -257,7 +254,97 @@ test.describe("desktop", () => {
     await expect(divider(page)).toHaveAttribute("aria-valuenow", "25");
   });
 
-  test("APP-01, APP-11, RUN-02: chat toggles, floating corners and docking preserve runtime, input and scroll", async ({
+  test("APP-01, APP-11: the floating panel follows the pointer, stays where it is dropped, inside the window, and is remembered (A106)", async ({
+    page,
+  }) => {
+    await open(page);
+    await openChat(page);
+    const panel = page.locator(".split-first");
+    const head = panel.locator(".conversation-head");
+    const start = (await panel.boundingBox())!;
+    // Dragged by its header: here by its Conversation tab, which a drag doesn't choose.
+    const tab = (await panel.getByRole("tab", { name: en["chat.label"] }).boundingBox())!;
+    const grab = { x: tab.x + tab.width / 2, y: tab.y + tab.height / 2 };
+    console.log(
+      "PROBE",
+      await page.evaluate(() =>
+        [
+          ...document.querySelectorAll(
+            ".split-first .conversation-head > *, .split-first [role=tab]",
+          ),
+        ]
+          .map(
+            (e) =>
+              `${e.className || e.getAttribute("role")} ${Math.round(e.getBoundingClientRect().x)}+${Math.round(e.getBoundingClientRect().width)} ${getComputedStyle(e).flex}`,
+          )
+          .join(" | "),
+      ),
+    );
+    await page.mouse.move(grab.x, grab.y);
+    await page.mouse.down();
+    await page.mouse.move(grab.x - 150, grab.y + 30, { steps: 3 });
+    // It follows the pointer while it moves, lifted, before it is dropped.
+    await expect(page.locator(".split")).toHaveClass(/moving/);
+    const during = (await panel.boundingBox())!;
+    expect(during.x).toBeLessThan(start.x - 100);
+    await page.mouse.move(grab.x - 300, grab.y + 30, { steps: 3 });
+    await page.mouse.up();
+    await expect(page.locator(".split")).not.toHaveClass(/moving/);
+    const dropped = (await panel.boundingBox())!;
+    expect(dropped.x).toBeLessThan(during.x - 100);
+    expect(dropped.x).toBeGreaterThan(24);
+    await expect(head).toHaveCSS("cursor", "grab");
+    // Dragged far past the window's edge, it stays inside it.
+    // Started on the History tab, a drag doesn't choose it.
+    const again = (await panel.getByRole("tab", { name: en["history.heading"] }).boundingBox())!;
+    await page.mouse.move(again.x + again.width / 2, again.y + again.height / 2);
+    await page.mouse.down();
+    await page.mouse.move(-500, 2000, { steps: 4 });
+    await page.mouse.up();
+    await expect(panel.getByRole("tab", { name: en["chat.label"] })).toHaveAttribute(
+      "aria-selected",
+      "true",
+    );
+    const edge = (await panel.boundingBox())!;
+    expect(Math.round(edge.x)).toBe(24);
+    // As low as it goes: 0.75rem from the top plus the 6.25rem it moves down, in the tool's area.
+    const area = (await page.locator(".split-second").boundingBox())!;
+    expect(Math.round(edge.y - area.y)).toBe(112);
+    // Remembered after a reload.
+    await page.reload();
+    await openChat(page);
+    expect(Math.round((await panel.boundingBox())!.x)).toBe(24);
+    // A smaller window keeps it inside too.
+    await page.setViewportSize({ width: 900, height: 700 });
+    const small = (await panel.boundingBox())!;
+    expect(small.x).toBeGreaterThanOrEqual(0);
+    expect(small.x + small.width).toBeLessThanOrEqual(900);
+    // The keyboard says where it moved.
+    await page.setViewportSize({ width: 1280, height: 800 });
+    await page.getByRole("button", { name: en["chat.move"] }).focus();
+    await page.keyboard.press("ArrowRight");
+    await expect(page.getByText(/^Conversation moved: 5% across, 100% down\.$/)).toBeAttached();
+  });
+
+  test("APP-01: a corner kept before free movement opens at that corner's place (A106)", async ({
+    page,
+  }) => {
+    await page.goto(app.url);
+    await page.evaluate(() => {
+      localStorage.removeItem("tessera.chatPlace");
+      localStorage.setItem("tessera.chatCorner", "bottom-left");
+    });
+    await page.reload();
+    await open(page);
+    await openChat(page);
+    const box = (await page.locator(".split-first").boundingBox())!;
+    const area = (await page.locator(".split-second").boundingBox())!;
+    expect(Math.round(box.x - area.x)).toBe(24);
+    // The lower corner: 0.75rem from the top plus the 6.25rem it moves down, as low as it goes.
+    expect(Math.round(box.y - area.y)).toBe(112);
+  });
+
+  test("APP-01, APP-11, RUN-02: chat toggles, moving the panel and docking preserve runtime, input and scroll", async ({
     page,
   }) => {
     await open(page);
@@ -271,18 +358,18 @@ test.describe("desktop", () => {
       node.dataset["kept"] = "same";
     });
     await openChat(page);
+    // Moved by keyboard, then dragged back by its grip (A106).
     const move = page.getByRole("button", { name: en["chat.move"] });
+    const panel = page.locator(".split-first");
+    const start = (await panel.boundingBox())!;
     await move.focus();
-    await page.keyboard.press("ArrowDown");
     await page.keyboard.press("ArrowLeft");
-    await expect(chosen(page, en["chat.bottom-left"])).toBeChecked();
+    expect((await panel.boundingBox())!.x).toBeLessThan(start.x);
     const from = (await move.boundingBox())!;
-    const area = (await page.locator(".split").boundingBox())!;
     await page.mouse.move(from.x + 10, from.y + 10);
     await page.mouse.down();
-    await page.mouse.move(area.x + area.width - 20, area.y + 20);
+    await page.mouse.move(from.x + 400, from.y + 10, { steps: 5 });
     await page.mouse.up();
-    await expect(chosen(page, en["chat.top-right"])).toBeChecked();
     await page.screenshot({ path: test.info().outputPath("floating.png") });
     expect((await new AxeBuilder({ page }).analyze()).violations).toEqual([]);
     await choose(page, en["chat.dock"]);

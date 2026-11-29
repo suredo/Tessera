@@ -2,6 +2,8 @@
 
 ## 2026-11-29
 
+* **Changed**: The floating conversation moves freely (A106): the [web app](code/web/package.md)'s `Split` follows the pointer while its header is dragged, keeps the panel where it is let go, inside the window, and remembers it; the four corners are gone, and a corner kept before opens at that corner's place. Arrow keys on the grip move it in steps and say where it is. `pnpm design:compare` gains `t-dragging`. Slice 3 of the [Conversation and history](roadmap/conversation-history.md) milestone, issue 462. Recorded by `claude-code/claude-opus-5-5` at 2026-11-29T21:00:00Z.
+
 * **Changed**: History is a tab of the conversation panel (A105): the [web app](code/web/package.md)'s `History` sits in the header as Undo and the button that opens the tab, and in the panel as the history itself, in the look of the approved `s-history`; `Split` has the panel's Conversation and History tabs. `pnpm design:compare` gains `u-docked-history` and `v-phone-history`, and the [scenario runner](code/evals/runner.md) undoes with the header's Undo and closes the panel with Close conversation. Slice 2 of the [Conversation and history](roadmap/conversation-history.md) milestone, issue 461. Recorded by `claude-code/claude-opus-5-5` at 2026-11-29T16:00:00Z.
 
 * **Create**: A new milestone, [Conversation and history](roadmap/conversation-history.md), chosen by the owner after the UI redesign: History as a tab of the conversation panel, the floating panel moving freely with the pointer, and links between replies and versions, both ways (decisions [A105 to A107](decisions/decision-log.md), issues 460 to 463). [`APP-01` and `APP-05`](spec/app.md) say so; the roadmap's index and overview list it. Recorded by `claude-code/claude-opus-5-5` at 2026-11-29T14:00:00Z.
