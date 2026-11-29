@@ -70,8 +70,33 @@ type Props = {
   open: boolean;
   onOpen: (open: boolean) => void;
   expanded?: boolean;
+  /** The open tool's history, the panel's second tab beside the conversation (A105); none without a tool. */
+  history?: ReactNode;
+  /** The tab shown, and choosing another. */
+  tab?: PanelTab;
+  onTab?: (tab: PanelTab) => void;
+  /** Moves on each time another control opens the panel on a tab, which then takes the focus. */
+  focusTab?: number;
+  /** The control that opened the panel, such as the header's History, to take the focus back. */
+  returnFocus?: () => HTMLElement | null;
 };
-export function Split({ first, second, footer, open, onOpen, expanded = false }: Props) {
+
+export type PanelTab = "conversation" | "history";
+const TABS: readonly PanelTab[] = ["conversation", "history"];
+
+export function Split({
+  first,
+  second,
+  footer,
+  open,
+  onOpen,
+  expanded = false,
+  history,
+  tab = "conversation",
+  onTab,
+  focusTab = 0,
+  returnFocus,
+}: Props) {
   const [position, setPosition] = useState(() =>
     read("tessera.chatPosition") === "docked" ? "docked" : "floating",
   );
@@ -127,10 +152,24 @@ export function Split({ first, second, footer, open, onOpen, expanded = false }:
     setCorner(next);
     keep("tessera.chatCorner", next);
   };
+  // Where the focus goes once the panel has closed: the control that opened it, such as History,
+  // or Open conversation. Given after it closes, as a sheet leaves the tool inert until then.
+  const returnTo = useRef<HTMLElement | null>(null);
   const close = () => {
+    returnTo.current = returnFocus?.() ?? opener.current;
     onOpen(false);
-    opener.current?.focus();
   };
+  useLayoutEffect(() => {
+    if (visible || !returnTo.current) return;
+    returnTo.current.focus();
+    returnTo.current = null;
+  }, [visible]);
+  // Opened on a tab by another control, such as History: the chosen tab takes the focus.
+  useLayoutEffect(() => {
+    if (focusTab && visible) document.getElementById(`${id}-${tab}-tab`)?.focus();
+    // Only when asked again, never on each tab or visibility change.
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [focusTab]);
   // Keys while the sheet is open, wherever focus is in what stays usable, notices included:
   // Escape closes it, and Tab wraps through the sheet, the ask bar and the notices.
   const sheetKey = useEffectEvent((event: KeyboardEvent) => {
@@ -218,7 +257,7 @@ export function Split({ first, second, footer, open, onOpen, expanded = false }:
         className="split-first"
         hidden={!visible}
         role={sheet ? "dialog" : undefined}
-        aria-label={sheet ? t("chat.label") : undefined}
+        aria-label={sheet ? t(history ? "chat.panelLabel" : "chat.label") : undefined}
         onKeyDown={(event) => {
           // Escape first closes an open position menu, wherever focus is; then the conversation.
           const menuOpen = event.currentTarget.querySelector(":popover-open");
@@ -270,7 +309,40 @@ export function Split({ first, second, footer, open, onOpen, expanded = false }:
               <HostIcon name="grip" />
             </button>
           )}
-          <h2>{t("chat.label")}</h2>
+          {history ? (
+            // Conversation and History, as tabs (A105): arrow keys, Home and End move between
+            // them, and only the chosen one is in the tab order.
+            <div role="tablist" aria-label={t("chat.panelLabel")} className="conversation-tabs">
+              {TABS.map((item) => (
+                <button
+                  key={item}
+                  type="button"
+                  role="tab"
+                  id={`${id}-${item}-tab`}
+                  aria-selected={tab === item}
+                  aria-controls={`${id}-${item}`}
+                  tabIndex={tab === item ? 0 : -1}
+                  onClick={() => onTab?.(item)}
+                  onKeyDown={(event) => {
+                    const next =
+                      event.key === "ArrowLeft" || event.key === "Home"
+                        ? "conversation"
+                        : event.key === "ArrowRight" || event.key === "End"
+                          ? "history"
+                          : null;
+                    if (!next) return;
+                    event.preventDefault();
+                    onTab?.(next);
+                    document.getElementById(`${id}-${next}-tab`)?.focus();
+                  }}
+                >
+                  {t(item === "conversation" ? "chat.label" : "history.heading")}
+                </button>
+              ))}
+            </div>
+          ) : (
+            <h2>{t("chat.label")}</h2>
+          )}
           <button
             type="button"
             className="conversation-position"
@@ -331,8 +403,35 @@ export function Split({ first, second, footer, open, onOpen, expanded = false }:
             <HostIcon name="close" />
           </button>
         </header>
-        {first}
-        <p className="conversation-hint">{t("chat.hint")}</p>
+        {history ? (
+          <>
+            {/* Both stay mounted, so each keeps its scroll while the other is shown. */}
+            <div
+              role="tabpanel"
+              id={`${id}-conversation`}
+              aria-labelledby={`${id}-conversation-tab`}
+              className="conversation-tab"
+              hidden={tab !== "conversation"}
+            >
+              {first}
+              <p className="conversation-hint">{t("chat.hint")}</p>
+            </div>
+            <div
+              role="tabpanel"
+              id={`${id}-history`}
+              aria-labelledby={`${id}-history-tab`}
+              className="history-tab"
+              hidden={tab !== "history"}
+            >
+              {history}
+            </div>
+          </>
+        ) : (
+          <>
+            {first}
+            <p className="conversation-hint">{t("chat.hint")}</p>
+          </>
+        )}
       </div>
       <footer className="ask-footer">
         {footer(

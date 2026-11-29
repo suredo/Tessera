@@ -6,18 +6,26 @@ import type {
   Workspace,
   WorkspaceVersion,
 } from "@tessera/contracts";
-import { useEffect, useId, useState } from "react";
+import { useEffect, useState } from "react";
 import { HostIcon } from "./HostIcon.tsx";
+import { shortDay } from "./Workspaces.tsx";
 import { ask, problemText } from "./host-api.ts";
 import { t } from "./i18n/translate.ts";
 
-// The open workspace's history (APP-05): its tool versions, newest first, with restore; undo of
-// its last data change (DATA-04); and the copies kept before a restore that lost data (DATA-10).
+// The open workspace's history (APP-05): its tool versions, newest first, with restore; its last
+// data change, which Undo in the header steps back (DATA-04); and the copies kept before a restore
+// that lost data (DATA-10). It is a tab of the conversation panel (A105), as the redesign's
+// s-history and u-docked-history draw it; in the tool header, Undo and the History button that
+// opens that tab.
 // A restore is planned first and runs only once the person confirms what the plan says: that the
 // data stays, or exactly which values it would lose. Cancelling changes nothing.
 
-const when = new Intl.DateTimeFormat("en", { dateStyle: "medium", timeStyle: "short" });
-const at = (time: string) => when.format(new Date(time));
+const time = new Intl.DateTimeFormat("en", { timeStyle: "short" });
+/** When, as the redesign's pages say it: "Today, 10:41 AM", or "Nov 12, 10:41 AM". */
+const at = (value: string) => {
+  const date = new Date(value);
+  return `${shortDay(date)}, ${time.format(date)}`;
+};
 
 type Pending = {
   version: WorkspaceVersion;
@@ -33,10 +41,12 @@ type Props = {
   changes: number;
   /** Called after a restore or an undo changed the workspace, so the app reloads it. */
   onChanged: (message: string) => Promise<void>;
-  /** Undo and the History opener sit in the tool header; the history itself is a popover. */
-  inHeader?: boolean;
-  /** The panel's ID, so another control, such as More's History on a phone, can open it too. */
-  panelId?: string;
+  /** In the tool header, Undo and the History button; in the panel, the history itself. */
+  place: "header" | "panel";
+  /** Opens the conversation panel on its History tab, for the header's History button. */
+  onOpen?: (event: React.MouseEvent<HTMLButtonElement>) => void;
+  /** Called when the history shown is out of date, so the header and the tab both load it again. */
+  onStale?: () => void;
 };
 
 /** A lost value as the person reads it: where it was, and what it held. */
@@ -66,10 +76,7 @@ export const lossText = (loss: Loss) => {
   return field ? t("history.loss", { where, field, value }) : t("history.lossItem", { where });
 };
 
-export function History({ workspace, changes, onChanged, inHeader = false, ...props }: Props) {
-  const ownId = useId();
-  const panelId = props.panelId ?? ownId;
-  const [panelOpen, setPanelOpen] = useState(false);
+export function History({ workspace, changes, onChanged, place, onOpen, onStale }: Props) {
   const id = workspace.id;
   const [versions, setVersions] = useState<WorkspaceVersion[]>([]);
   const [entries, setEntries] = useState<UndoEntry[]>([]);
@@ -148,6 +155,7 @@ export function History({ workspace, changes, onChanged, inHeader = false, ...pr
       const { entries: now } = await ask("undo.list", { workspaceId: id });
       if (now[0]?.number !== entry.number) {
         setEntries(now);
+        onStale?.();
         return setMessage(t("history.changedSince"));
       }
       const result = await ask("undo.undo", { workspaceId: id, number: entry.number });
@@ -171,83 +179,94 @@ export function History({ workspace, changes, onChanged, inHeader = false, ...pr
   };
 
   const latest = entries[0];
+  if (place === "header") {
+    return (
+      <>
+        {/* Labelled as in the redesign's header; the label hides on a narrow panel, and the
+            accessible name, which contains it, stays. */}
+        <button
+          type="button"
+          className="header-action"
+          aria-label={t("history.undo")}
+          title={latest ? t("history.undo") : t("history.nothingToUndo")}
+          disabled={!latest}
+          onClick={() => latest && void undo(latest)}
+        >
+          <HostIcon name="undo" />
+          <span className="header-label">{t("history.undoLabel")}</span>
+        </button>
+        {/* Opens the conversation panel on its History tab (A105). */}
+        <button
+          type="button"
+          className="header-action history-opener"
+          aria-label={t("history.heading")}
+          title={t("history.heading")}
+          onClick={onOpen}
+        >
+          <HostIcon name="history" />
+          <span className="header-label">{t("history.heading")}</span>
+        </button>
+        <p role="status" className="visually-hidden">
+          {message}
+        </p>
+      </>
+    );
+  }
   return (
-    <>
-      {inHeader && (
-        <>
-          {/* Labelled as in the redesign's header; the label hides on a narrow panel, and the
-              accessible name, which contains it, stays. */}
-          <button
-            type="button"
-            className="header-action"
-            aria-label={t("history.undo")}
-            title={latest ? t("history.undo") : t("history.nothingToUndo")}
-            disabled={!latest}
-            onClick={() => latest && void undo(latest)}
-          >
-            <HostIcon name="undo" />
-            <span className="header-label">{t("history.undoLabel")}</span>
-          </button>
-          <button
-            type="button"
-            className="header-action history-opener"
-            aria-label={t("history.heading")}
-            title={t("history.heading")}
-            popoverTarget={panelId}
-          >
-            <HostIcon name="history" />
-            <span className="header-label">{t("history.heading")}</span>
-          </button>
-          <p role="status" className="visually-hidden">
-            {panelOpen ? "" : message}
-          </p>
-        </>
-      )}
-      <section
-        id={panelId}
-        popover={inHeader ? "auto" : undefined}
-        onToggle={(event) => setPanelOpen(event.newState === "open")}
-        aria-labelledby="history-heading"
-        className={inHeader ? "history host-panel" : "history"}
-      >
-        <h2 id="history-heading">{t("history.heading")}</h2>
-        {inHeader && (
-          <button type="button" popoverTarget={panelId} popoverTargetAction="hide">
-            {t("tool.closePanel")}
-          </button>
-        )}
-        <p role="status">{inHeader && !panelOpen ? "" : message}</p>
+    <section aria-labelledby="history-heading" className="history">
+      {/* The tab says History; the heading names the region for screen readers. */}
+      <h2 id="history-heading" className="visually-hidden">
+        {t("history.heading")}
+      </h2>
+      <p role="status">{message}</p>
 
-        <h3>{t("history.undoHeading")}</h3>
-        {latest ? (
-          <p>
-            <button type="button" onClick={() => void undo(latest)}>
-              {t("history.undo")}
-            </button>{" "}
-            <span className="detail">
-              {latest.kind === "whole"
-                ? t("history.changeWhole", { when: at(latest.createdAt) })
-                : latest.recordCount === 1
-                  ? t("history.changeRecord", { when: at(latest.createdAt) })
-                  : t("history.changeRecords", {
-                      count: latest.recordCount,
-                      when: at(latest.createdAt),
-                    })}
-            </span>
-          </p>
-        ) : (
-          <p>{t("history.nothingToUndo")}</p>
-        )}
+      <h3>{t("history.lastChange")}</h3>
+      <p className="detail">
+        {!latest
+          ? t("history.nothingToUndo")
+          : latest.kind === "whole"
+            ? t("history.changeWhole", { when: at(latest.createdAt) })
+            : latest.recordCount === 1
+              ? t("history.changeRecord", { when: at(latest.createdAt) })
+              : t("history.changeRecords", {
+                  count: latest.recordCount,
+                  when: at(latest.createdAt),
+                })}
+      </p>
 
-        <h3>{t("history.versionsHeading")}</h3>
-        <ul>
-          {versions.map((version, place) => (
-            <li key={version.index}>
-              <span>{t("history.version", { index: version.index })}</span>{" "}
-              <span className="detail">{at(version.createdAt)}</span>{" "}
-              {place === 0 ? (
-                <span className="badge">{t("history.current")}</span>
-              ) : (
+      <h3>{t("history.versionsHeading")}</h3>
+      <ul className="history-versions">
+        {versions.map((version, place) => (
+          <li key={version.index} className="history-version">
+            <div className="history-version-head">
+              <strong>{t("history.version", { index: version.index })}</strong>
+              {place === 0 && <span className="badge">{t("history.current")}</span>}
+              <span className="detail">{at(version.createdAt)}</span>
+            </div>
+            {/* What the version was made for and which of the host's checks it passed (APP-05). */}
+            {version.summary && <p className="version-summary">{version.summary}</p>}
+            {version.checks.length > 0 && (
+              <p className="detail history-checked">
+                <HostIcon name="check" />
+                {t(
+                  version.checks.includes("code") && version.checks.includes("start")
+                    ? "history.checkedBoth"
+                    : version.checks.includes("code")
+                      ? "history.checkedCode"
+                      : "history.checkedStart",
+                )}
+              </p>
+            )}
+            {/* Whether its behavior was tried out, and how, or said plainly that it wasn't (VER-08, UX-03). */}
+            <p className="detail">
+              {version.checks.includes("behavior") && version.profile
+                ? t("history.triedOut", { what: t(`history.tried.${version.profile}`) })
+                : version.checks.includes("acceptance")
+                  ? t("history.checkedAgainstRequest")
+                  : t("history.notTriedOut")}
+            </p>
+            {place > 0 && (
+              <div className="history-version-actions">
                 <button
                   type="button"
                   aria-label={t("history.restoreLabel", { index: version.index })}
@@ -256,79 +275,58 @@ export function History({ workspace, changes, onChanged, inHeader = false, ...pr
                 >
                   {t("history.restore")}
                 </button>
-              )}
-              {/* What the version was made for and which of the host's checks it passed (APP-05). */}
-              {version.summary && <p className="version-summary">{version.summary}</p>}
-              {version.checks.length > 0 && (
-                <p className="detail">
-                  {t(
-                    version.checks.includes("code") && version.checks.includes("start")
-                      ? "history.checkedBoth"
-                      : version.checks.includes("code")
-                        ? "history.checkedCode"
-                        : "history.checkedStart",
-                  )}
-                </p>
-              )}
-              {/* Whether its behavior was tried out, and how, or said plainly that it wasn't (VER-08, UX-03). */}
-              <p className="detail">
-                {version.checks.includes("behavior") && version.profile
-                  ? t("history.triedOut", { what: t(`history.tried.${version.profile}`) })
-                  : version.checks.includes("acceptance")
-                    ? t("history.checkedAgainstRequest")
-                    : t("history.notTriedOut")}
-              </p>
-            </li>
-          ))}
-        </ul>
-
-        {pending && (
-          <div role="group" aria-labelledby="restore-heading" className="confirm">
-            <h3 id="restore-heading">
-              {t("history.confirmHeading", { index: pending.version.index })}
-            </h3>
-            {pending.confirmation === undefined ? (
-              <p>{t("history.keepsData")}</p>
-            ) : (
-              <>
-                <p>{t("history.losesData")}</p>
-                <ul>
-                  {pending.losses.map((loss) => (
-                    <li key={loss.path.join("\u0000")}>{lossText(loss)}</li>
-                  ))}
-                </ul>
-                <p>{t("history.keptCopy")}</p>
-              </>
+              </div>
             )}
-            <button type="button" className="primary" onClick={() => void restore(pending)}>
-              {pending.confirmation === undefined ? t("history.confirm") : t("history.confirmLoss")}
-            </button>{" "}
-            <button type="button" onClick={() => setPending(null)}>
-              {t("history.cancel")}
-            </button>
-          </div>
-        )}
+          </li>
+        ))}
+      </ul>
 
-        {snapshots.length > 0 && (
-          <>
-            <h3>{t("history.snapshotsHeading")}</h3>
-            <ul>
-              {snapshots.map((snapshot) => (
-                <li key={snapshot.id}>
-                  <span>{t("history.snapshot", { when: at(snapshot.createdAt) })}</span>{" "}
-                  <button
-                    type="button"
-                    aria-label={t("history.bringBackLabel", { when: at(snapshot.createdAt) })}
-                    onClick={() => void bringBack(snapshot)}
-                  >
-                    {t("history.bringBack")}
-                  </button>
-                </li>
-              ))}
-            </ul>
-          </>
-        )}
-      </section>
-    </>
+      {pending && (
+        <div role="group" aria-labelledby="restore-heading" className="confirm">
+          <h3 id="restore-heading">
+            {t("history.confirmHeading", { index: pending.version.index })}
+          </h3>
+          {pending.confirmation === undefined ? (
+            <p>{t("history.keepsData")}</p>
+          ) : (
+            <>
+              <p>{t("history.losesData")}</p>
+              <ul>
+                {pending.losses.map((loss) => (
+                  <li key={loss.path.join("\u0000")}>{lossText(loss)}</li>
+                ))}
+              </ul>
+              <p>{t("history.keptCopy")}</p>
+            </>
+          )}
+          <button type="button" className="primary" onClick={() => void restore(pending)}>
+            {pending.confirmation === undefined ? t("history.confirm") : t("history.confirmLoss")}
+          </button>{" "}
+          <button type="button" onClick={() => setPending(null)}>
+            {t("history.cancel")}
+          </button>
+        </div>
+      )}
+
+      {snapshots.length > 0 && (
+        <>
+          <h3>{t("history.snapshotsHeading")}</h3>
+          <ul>
+            {snapshots.map((snapshot) => (
+              <li key={snapshot.id}>
+                <span>{t("history.snapshot", { when: at(snapshot.createdAt) })}</span>{" "}
+                <button
+                  type="button"
+                  aria-label={t("history.bringBackLabel", { when: at(snapshot.createdAt) })}
+                  onClick={() => void bringBack(snapshot)}
+                >
+                  {t("history.bringBack")}
+                </button>
+              </li>
+            ))}
+          </ul>
+        </>
+      )}
+    </section>
   );
 }

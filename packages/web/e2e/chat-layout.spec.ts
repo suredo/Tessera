@@ -121,13 +121,21 @@ test.describe("desktop", () => {
     await expect(field).toHaveAttribute("placeholder", en["request.placeholder"]);
   });
 
-  test("APP-01, APP-11: the conversation panel has a title, a position menu, a close button and a hint", async ({
+  test("APP-01, APP-05, APP-11: the conversation panel has its Conversation and History tabs, a position menu, a close button and a hint", async ({
     page,
   }) => {
     await open(page);
     await openChat(page);
     const panel = page.locator(".split-first");
-    await expect(panel.getByRole("heading", { name: en["chat.label"] })).toBeVisible();
+    // Where the title was, the panel's two tabs, on Conversation (A105).
+    await expect(panel.getByRole("tab", { name: en["chat.label"] })).toHaveAttribute(
+      "aria-selected",
+      "true",
+    );
+    await expect(panel.getByRole("tab", { name: en["history.heading"] })).toHaveAttribute(
+      "aria-selected",
+      "false",
+    );
     await expect(panel.getByText(en["chat.hint"])).toBeVisible();
     // Floating, as in b-chat-floating: about 380 px wide, nearly the tool area's height.
     const box = (await panel.boundingBox())!;
@@ -350,12 +358,16 @@ test.describe("phone: the conversation as a bottom sheet (f-mobile-chat)", () =>
     expect((await new AxeBuilder({ page }).analyze()).violations).toEqual([]);
     // Only the title and close in the sheet's header, as in the mockup.
     await expect(sheet.getByRole("button", { name: en["chat.position"] })).toBeHidden();
-    // Tab wraps: back from the sheet's first control to the ask bar's last, and on round again.
+    // Tab wraps: back from the sheet's first control, its Conversation tab (A105), to the ask
+    // bar's last, and on round again.
+    const first = sheet.getByRole("tab", { name: en["chat.label"] });
     const send = page.getByRole("button", { name: en["request.send"], exact: true });
+    await page.keyboard.press("Shift+Tab");
+    await expect(first).toBeFocused();
     await page.keyboard.press("Shift+Tab");
     await expect(send).toBeFocused();
     await page.keyboard.press("Tab");
-    await expect(close).toBeFocused();
+    await expect(first).toBeFocused();
     // The ask bar stays usable under the sheet.
     await page.getByRole("textbox", { name: en["request.label"] }).fill("Draft");
     await page.keyboard.press("Escape");
@@ -420,12 +432,14 @@ test.describe("phone: the conversation as a bottom sheet (f-mobile-chat)", () =>
     await expect(sheet).toBeVisible();
     const cancel = page.getByRole("button", { name: en["request.cancel"] });
     await expect(cancel).toBeVisible();
-    // The notices, with Cancel, are the last stop: Shift+Tab from the sheet's first control.
-    await sheet.getByRole("button", { name: en["chat.close"] }).focus();
+    // The notices, with Cancel, are the last stop: Shift+Tab from the sheet's first control, its
+    // Conversation tab (A105).
+    const first = sheet.getByRole("tab", { name: en["chat.label"] });
+    await first.focus();
     await page.keyboard.press("Shift+Tab");
     await expect(cancel).toBeFocused();
     await page.keyboard.press("Tab");
-    await expect(sheet.getByRole("button", { name: en["chat.close"] })).toBeFocused();
+    await expect(first).toBeFocused();
   });
   test("APP-01, APP-02: New tool keeps its entire ask bar in a narrow viewport", async ({
     page,

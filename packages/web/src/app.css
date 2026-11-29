@@ -148,13 +148,10 @@ body {
   position-try-fallbacks: flip-block, flip-inline;
 }
 .tool-panel {
-  anchor-scope: --tool-more, --tool-history;
+  anchor-scope: --tool-more;
 }
 .tool-more {
   anchor-name: --tool-more;
-}
-.history-opener {
-  anchor-name: --tool-history;
 }
 .host-panel {
   width: 30rem;
@@ -176,10 +173,6 @@ body {
 }
 .host-panel .details {
   margin-top: 1rem;
-}
-.history.host-panel {
-  margin-top: 0;
-  position-anchor: --tool-history;
 }
 .tool-menu .menu-history {
   display: none;
@@ -823,31 +816,95 @@ button.primary {
   font-size: var(--ui-size-secondary);
 }
 
-/* The open workspace's history, under its tool (APP-05). */
+/* The open workspace's history (APP-05), a tab of the conversation panel (A105), as the redesign's
+   s-history draws it: small headings, then one version to a row, with a line between rows. */
 .history {
-  margin-top: var(--ui-space-6);
+  margin: 0;
+}
+.history [role="status"]:empty {
+  display: none;
 }
 .history h3 {
-  font-size: var(--ui-size-body);
+  margin: 14px 0 6px;
+  font-size: 0.75rem;
   font-weight: 600;
-  margin: var(--ui-space-4) 0 var(--ui-space-2);
+  letter-spacing: 0.6px;
+  text-transform: uppercase;
+  color: var(--ui-text-secondary);
 }
 .history ul {
   list-style: none;
   margin: 0;
   padding: 0;
-  display: grid;
-  gap: var(--ui-space-2);
-}
-.history li {
-  display: flex;
-  flex-wrap: wrap;
-  align-items: center;
-  gap: var(--ui-space-2);
 }
 .history .detail {
-  font-size: var(--ui-size-secondary);
+  margin: 2px 0 0;
+  font-size: 0.8125rem;
   color: var(--ui-text-secondary);
+}
+.history-versions {
+  border-top: 1px solid var(--host-line);
+}
+.history-version {
+  padding: 12px 10px 12px 12px;
+  border-bottom: 1px solid var(--host-line);
+  border-left: 3px solid transparent;
+}
+.history-version-head {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+.history-version-head strong {
+  font-size: 0.9375rem;
+}
+.history-version-head .detail {
+  margin: 0 0 0 auto;
+  font-size: 0.75rem;
+  white-space: nowrap;
+}
+.history .badge {
+  padding: 1px 8px;
+  border: 0;
+  border-radius: 999px;
+  background: var(--host-row);
+  color: var(--ui-accent);
+  font-size: 0.75rem;
+  font-weight: 600;
+}
+.history-version .version-summary {
+  margin: 4px 0 0;
+  font-size: 0.875rem;
+}
+.history-checked {
+  display: flex;
+  gap: 6px;
+  align-items: flex-start;
+}
+.history-checked svg {
+  flex-shrink: 0;
+  width: 16px;
+  height: 16px;
+  margin-top: 0.15em;
+}
+.history-version-actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 4px;
+  margin: 6px 0 0 -10px;
+}
+.history-version-actions button {
+  min-height: 36px;
+  padding: 0 10px;
+  border: 0;
+  border-radius: 8px;
+  background: transparent;
+  font-size: 0.8125rem;
+  text-decoration: underline;
+  text-underline-offset: 3px;
+}
+.history-version-actions button:hover {
+  background: var(--host-row);
 }
 .history .confirm,
 .trash .confirm {
@@ -924,9 +981,6 @@ button.primary {
 /* A phone's header is 76 px, and the tool sits 10 px in (e-mobile); after the rules above. History
    opens from More there, so its panel sits under More. */
 @container tool (max-width: 42rem) {
-  .history.host-panel {
-    position-anchor: --tool-more;
-  }
   .split .tool-panel:not(.full-screen) > .tool-header {
     height: auto;
     min-height: 76px;
@@ -1167,7 +1221,8 @@ button.primary {
 .conversation-corners input {
   accent-color: var(--ui-accent);
 }
-.split-first > .chat {
+.split-first > .chat,
+.conversation-tab > .chat {
   flex: 1;
   min-height: 0;
   overflow: auto;
@@ -1301,7 +1356,8 @@ button.primary {
 .split.sheet .conversation-head {
   padding: 19px 16px 13px;
 }
-.split.sheet .split-first > .chat {
+.split.sheet .split-first > .chat,
+.split.sheet .conversation-tab > .chat {
   padding: 2px 16px 26px;
 }
 .split.sheet .conversation-head h2 {
@@ -2319,4 +2375,56 @@ button.primary {
   .list-actions:has(.list-continue) {
     margin-left: 0;
   }
+}
+
+/* The conversation panel's tabs (A105, r-conversation, s-history): Conversation and History where
+   the title was, the chosen one underlined; each tab's content scrolls on its own. */
+.conversation-tabs {
+  flex: 1;
+  display: flex;
+  gap: 2px;
+  min-width: 0;
+}
+.conversation-tabs [role="tab"] {
+  position: relative;
+  min-height: 44px;
+  padding: 0 12px;
+  border: 0;
+  border-radius: 8px;
+  background: transparent;
+  color: var(--ui-text-secondary);
+  font-size: 0.9375rem;
+  font-weight: 600;
+}
+.conversation-tabs [role="tab"]:hover {
+  background: var(--host-bubble);
+}
+.conversation-tabs [aria-selected="true"] {
+  color: var(--ui-text);
+}
+.conversation-tabs [aria-selected="true"]::after {
+  content: "";
+  position: absolute;
+  left: 12px;
+  right: 12px;
+  bottom: 4px;
+  height: 2px;
+  border-radius: 2px;
+  background: var(--ui-accent);
+}
+.conversation-tab {
+  display: flex;
+  flex: 1;
+  flex-direction: column;
+  min-height: 0;
+}
+.history-tab {
+  flex: 1;
+  min-height: 0;
+  overflow: auto;
+  padding: 8px 1.125rem 18px;
+}
+.conversation-tab[hidden],
+.history-tab[hidden] {
+  display: none;
 }

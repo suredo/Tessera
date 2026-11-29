@@ -90,7 +90,7 @@ async function expectBelow(
   expect(offset).toBeLessThanOrEqual(2);
 }
 
-test("APP-01, APP-05: More, History and workspace menus open beside their openers", async ({
+test("APP-01, APP-05: More and workspace menus open beside their openers, and History opens its tab (A105)", async ({
   page,
 }) => {
   const name = await open(page);
@@ -98,13 +98,14 @@ test("APP-01, APP-05: More, History and workspace menus open beside their opener
   await more.click();
   await expectBelow(more, page.locator(".tool-menu"));
   await page.keyboard.press("Escape");
+  // History opens the conversation panel on its History tab, which takes the focus (A105).
   await openToolHistory(page);
-  await expectBelow(
-    page.viewportSize()!.width >= 1000
-      ? page.getByRole("button", { name: en["history.heading"], exact: true })
-      : more,
-    page.getByRole("region", { name: en["history.heading"] }),
+  await expect(page.getByRole("tab", { name: en["history.heading"] })).toHaveAttribute(
+    "aria-selected",
+    "true",
   );
+  await expect(page.getByRole("tab", { name: en["history.heading"] })).toBeFocused();
+  await expect(page.getByRole("region", { name: en["history.heading"] })).toBeVisible();
   await page.keyboard.press("Escape");
   const drawer = await openWorkspaces(page);
   const rowMore = drawer.getByRole("button", {
