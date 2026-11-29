@@ -1,12 +1,14 @@
 ---
 type: Open Decision
 title: "D13. Tessera offers the connection a request needs"
-description: "Whether Tessera proposes a missing connection in the conversation for the person to confirm, instead of sending them to Settings first (decide after the UI redesign sign-off)."
+description: "Decided on 2026-11-29 by A104: Tessera proposes the connection a request needs, and the person confirms it."
 tags: [decisions, outside-data, connections]
-status: draft
-generated: { by: claude-code/claude-opus-5-5, at: 2026-11-29T03:00:00Z }
+status: deprecated
+generated: { by: claude-code/claude-opus-5-5, at: 2026-11-29T05:00:00Z }
 ---
 # D13. Tessera offers the connection a request needs
+
+> **Decided** by the owner on 2026-11-29 in [A104](../decision-log.md), option A: Tessera proposes and the person confirms; ADR 0015 point 1 is amended. Built under [issue 451](https://github.com/suredo/Tessera/issues/451). What follows is the original question.
 
 Requirements: `CAP-02`, `GEN-08`, `GEN-12`, `SEC-02`. Would amend [ADR 0015](../adr/0015-person-connections.md) point 1. **Decide after the owner signs off the UI redesign**, before more connection work.
 

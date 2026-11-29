@@ -2,6 +2,8 @@
 
 ## 2026-11-29
 
+* **Changed**: The owner decided [D13](decisions/open/d13-offered-connections.md) with its option A, recorded as [A104](decisions/decision-log.md): when a request needs a service no connection reaches, Tessera proposes one in the conversation and the person confirms it; a key is typed by the person and never reaches a model. [ADR 0015](decisions/adr/0015-person-connections.md) point 1 and [CAP-02](spec/capabilities.md) say so, D13 is marked decided, and [M4](roadmap/m4-first-release.md) gains the work, issue 451. Recorded by `claude-code/claude-opus-5-5` at 2026-11-29T05:00:00Z.
+
 * **Changed**: The UI redesign's [closing report](../evals/reports/2026-11-25-ui-redesign-report.md) covers both design rounds and is signed off by the owner after hands-on testing: 29 pull requests, the final comparison of all 17 states on `df14e76`, the full suite there (CI run 46202733932), the owner's finding (D13), lessons and where each open item goes. The [roadmap](roadmap/ui-redesign.md) and [overview](roadmap/overview.md) say the milestone is closed. Recorded by `claude-code/claude-opus-5-5` at 2026-11-29T04:30:00Z.
 
 * **Create**: Open decision [D13](decisions/open/d13-offered-connections.md), from the owner's testing of the UI redesign: Tessera proposes the connection a request needs, for the person to confirm in one click, instead of sending them to Settings first, and a missing connection is never said as "tools can't reach the internet". It would amend ADR 0015 point 1; decided after the UI redesign sign-off. Recorded by `claude-code/claude-opus-5-5` at 2026-11-29T03:00:00Z.
