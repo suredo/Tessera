@@ -1,6 +1,6 @@
 # Conversation and history mockups
 
-Static, self-contained HTML mockups for the [Conversation and history](../../docs/roadmap/conversation-history.md) milestone (decisions A105 to A107, issue 460), built from the UI redesign's own pages (`b-chat-floating`, `c-chat-docked`, `f-mobile-chat`) so the tool, header and look stay the same and only the conversation panel changes. They are the design the later slices match under `ENG-32` once the owner approves them; they don't establish behavior or accessibility on their own.
+Static, self-contained HTML mockups for the [Conversation and history](../../docs/roadmap/conversation-history.md) milestone (decisions A105 to A107, issue 460), built from the UI redesign's own pages (`b-chat-floating`, `c-chat-docked`, `f-mobile-chat`) so the tool, header and look stay the same and only the conversation panel changes. They are the design the later slices match under `ENG-32` once the owner approves them; they don't establish behavior or accessibility on their own. **Approved by the owner on 2026-11-29**, as drawn.
 
 | State | Size | Shows |
 | --- | --- | --- |
