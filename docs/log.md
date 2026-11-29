@@ -2,6 +2,8 @@
 
 ## 2026-11-29
 
+* **Changed**: The UI redesign's [closing report](../evals/reports/2026-11-25-ui-redesign-report.md) covers both design rounds and is signed off by the owner after hands-on testing: 37 pull requests, the final comparison of all 17 states on `df14e76`, the full suite there (CI run 46202733932), the owner's finding (D13), lessons and where each open item goes. The [roadmap](roadmap/ui-redesign.md) and [overview](roadmap/overview.md) say the milestone is closed. Recorded by `claude-code/claude-opus-5-5` at 2026-11-29T04:30:00Z.
+
 * **Create**: Open decision [D13](decisions/open/d13-offered-connections.md), from the owner's testing of the UI redesign: Tessera proposes the connection a request needs, for the person to confirm in one click, instead of sending them to Settings first, and a missing connection is never said as "tools can't reach the internet". It would amend ADR 0015 point 1; decided after the UI redesign sign-off. Recorded by `claude-code/claude-opus-5-5` at 2026-11-29T03:00:00Z.
 
 * **Changed**: [My tools](code/web/package.md) follows the redesign's `n-library` and `o-library-mobile`: the page's header, the intro beside a search field, one list with a line between rows, Continue and Use again as text and the rest in a More menu, and "Continue opens …" only when the workspace is named otherwise (decision A102). `pnpm design:compare` gains both states. Slice 9b of [issue 442](https://github.com/suredo/Tessera/issues/442), compared under `ENG-32`. Recorded by `claude-code/claude-opus-5-5` at 2026-11-29T01:30:00Z.
