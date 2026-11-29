@@ -2,6 +2,8 @@
 
 ## 2026-11-29
 
+* **Create**: A new milestone, [Conversation and history](roadmap/conversation-history.md), chosen by the owner after the UI redesign: History as a tab of the conversation panel, the floating panel moving freely with the pointer, and links between replies and versions, both ways (decisions [A105 to A107](decisions/decision-log.md), issues 460 to 463). [`APP-01` and `APP-05`](spec/app.md) say so; the roadmap's index and overview list it. Recorded by `claude-code/claude-opus-5-5` at 2026-11-29T14:00:00Z.
+
 * **Changed**: `AGENTS.md`'s current state says M4, the first release, is the current milestone, as the [roadmap](roadmap/m4-first-release.md) and `pnpm coverage` already did; that M2 and M3 are delivered with their closing reports waiting for the owner's sign-off; and that the UI redesign closed on 2026-11-29. It had said M2 was current. Recorded by `claude-code/claude-opus-5-5` at 2026-11-29T13:00:00Z.
 
 * **Create**: The [connection offer check](code/evals/connection-offer.md) and its [live report](../evals/reports/2026-11-29-connection-offer.md): six requests through the real intent stage, all passed in six of the eight calls the owner approved on 2026-11-29 for A104 (issue 451). Recorded by `claude-code/claude-opus-5-5` at 2026-11-29T11:00:00Z.
