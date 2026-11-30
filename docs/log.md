@@ -1,5 +1,9 @@
 # Documentation log
 
+## 2026-11-30
+
+* **Changed**: Replies and versions link to each other (A107): in the [web app](code/web/package.md), a reply's "Version N" opens History at that version, highlighted and focused, and a version's "In the conversation" opens the reply that made it, highlighted and focused; following a link restores nothing. `pnpm design:compare` gains `r-conversation` and `s-history`. Part 2 of slice 4 of the [Conversation and history](roadmap/conversation-history.md) milestone, closing issue 463. Recorded by `claude-code/claude-opus-5-5` at 2026-11-30T02:00:00Z.
+
 ## 2026-11-29
 
 * **Changed**: A reply keeps the version its request made (A107): the [contracts](code/contracts/package.md)' chat entry has an optional version number, and an activation's reply names the version it added; the [workspace chat](code/server/chat.md) keeps it in a new column (migration `0021-chat-versions.sql`, tested on the new `schema-20.sql` [fixture](code/server/storage.md)) and refuses one that isn't Tessera's, has no workspace or that the workspace lacks; [activation](code/server/workspaces.md) and [staging](code/runtime/package.md) pass the number on, and the [web app](code/web/package.md)'s request outcome carries the last one added to its reply. The [host API](code/server/host-api.md) says so. Part 1 of slice 4 of the [Conversation and history](roadmap/conversation-history.md) milestone, issue 463. Recorded by `claude-code/claude-opus-5-5` at 2026-11-30T01:00:00Z.

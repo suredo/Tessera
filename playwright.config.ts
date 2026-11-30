@@ -29,6 +29,7 @@ const LAYOUT_SPECS = [
   "tool-header.spec.ts",
   "workspace-drawer.spec.ts",
   "connection-offer.spec.ts",
+  "version-links.spec.ts",
 ];
 
 export default defineConfig({
