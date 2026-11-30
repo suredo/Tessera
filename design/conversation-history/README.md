@@ -10,7 +10,7 @@ Static, self-contained HTML mockups for the [Conversation and history](../../doc
 | `u-docked-history` | 1440x900 | The docked panel on its History tab (A105) |
 | `v-phone-history` | 390x844 | The phone sheet with both tabs, on History (A105) |
 
-The Position menu keeps Float or Dock; its corners give way to "Drag the header to move it · arrow keys on the grip" (A106). Render them offline with the redesign's renderer, giving it this folder's list:
+Like the redesign pages they are built from, they draw a "Today · <tool name>" line above the messages, which the app leaves out by the owner's earlier choice, [A94](../../docs/decisions/decision-log.md); A94's departures still apply. The Position menu keeps Float or Dock; its corners give way to "Drag the header to move it · arrow keys on the grip" (A106). Render them offline with the redesign's renderer, giving it this folder's list:
 
 ```
 node design/ui-redesign/render.mjs design/conversation-history test-output/conversation-history '[["r-conversation.html",1440,900],["s-history.html",1440,900],["t-dragging.html",1440,900],["u-docked-history.html",1440,900],["v-phone-history.html",390,844]]'
