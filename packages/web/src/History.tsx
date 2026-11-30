@@ -6,7 +6,7 @@ import type {
   Workspace,
   WorkspaceVersion,
 } from "@tessera/contracts";
-import { useEffect, useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import { HostIcon } from "./HostIcon.tsx";
 import { shortDay } from "./Workspaces.tsx";
 import { ask, problemText } from "./host-api.ts";
@@ -47,6 +47,15 @@ type Props = {
   onOpen?: (event: React.MouseEvent<HTMLButtonElement>) => void;
   /** Called when the history shown is out of date, so the header and the tab both load it again. */
   onStale?: () => void;
+  /**
+   * The version a reply's link points to, highlighted, and when it was asked for: each time it is
+   * asked for, it is scrolled into view and takes the focus (A107).
+   */
+  linked?: { version: number; asked: number };
+  /** Whether a kept reply made this version, so it can link back to it (A107). */
+  hasMessage?: (version: number) => boolean;
+  /** Shows the reply that made this version, in the conversation (A107). */
+  onConversation?: (version: number) => void;
 };
 
 /** A lost value as the person reads it: where it was, and what it held. */
@@ -76,8 +85,27 @@ export const lossText = (loss: Loss) => {
   return field ? t("history.loss", { where, field, value }) : t("history.lossItem", { where });
 };
 
-export function History({ workspace, changes, onChanged, place, onOpen, onStale }: Props) {
+export function History({
+  workspace,
+  changes,
+  onChanged,
+  place,
+  onOpen,
+  onStale,
+  linked,
+  hasMessage,
+  onConversation,
+}: Props) {
   const id = workspace.id;
+  const target = useRef<HTMLLIElement>(null);
+  // Asked for from a reply: the version, in view and focused, once the versions are there.
+  const shown = useRef<number | null>(null);
+  useEffect(() => {
+    if (!linked || shown.current === linked.asked || !target.current) return;
+    shown.current = linked.asked;
+    target.current.scrollIntoView?.({ block: "center" });
+    target.current.focus({ preventScroll: true });
+  });
   const [versions, setVersions] = useState<WorkspaceVersion[]>([]);
   const [entries, setEntries] = useState<UndoEntry[]>([]);
   const [snapshots, setSnapshots] = useState<RecoverySnapshot[]>([]);
@@ -237,7 +265,16 @@ export function History({ workspace, changes, onChanged, place, onOpen, onStale 
       <h3>{t("history.versionsHeading")}</h3>
       <ul className="history-versions">
         {versions.map((version, place) => (
-          <li key={version.index} className="history-version">
+          <li
+            key={version.index}
+            className={
+              linked?.version === version.index
+                ? "history-version history-linked"
+                : "history-version"
+            }
+            ref={linked?.version === version.index ? target : undefined}
+            tabIndex={linked?.version === version.index ? -1 : undefined}
+          >
             <div className="history-version-head">
               <strong>{t("history.version", { index: version.index })}</strong>
               {place === 0 && <span className="badge">{t("history.current")}</span>}
@@ -265,16 +302,28 @@ export function History({ workspace, changes, onChanged, place, onOpen, onStale 
                   ? t("history.checkedAgainstRequest")
                   : t("history.notTriedOut")}
             </p>
-            {place > 0 && (
+            {(place > 0 || (onConversation && hasMessage?.(version.index))) && (
               <div className="history-version-actions">
-                <button
-                  type="button"
-                  aria-label={t("history.restoreLabel", { index: version.index })}
-                  disabled={pending !== null}
-                  onClick={() => void plan(version)}
-                >
-                  {t("history.restore")}
-                </button>
+                {place > 0 && (
+                  <button
+                    type="button"
+                    aria-label={t("history.restoreLabel", { index: version.index })}
+                    disabled={pending !== null}
+                    onClick={() => void plan(version)}
+                  >
+                    {t("history.restore")}
+                  </button>
+                )}
+                {/* The reply that made it, in the conversation (A107). */}
+                {onConversation && hasMessage?.(version.index) && (
+                  <button
+                    type="button"
+                    aria-label={t("history.inConversationLabel", { index: version.index })}
+                    onClick={() => onConversation(version.index)}
+                  >
+                    {t("history.inConversation")}
+                  </button>
+                )}
               </div>
             )}
           </li>

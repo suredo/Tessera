@@ -280,6 +280,18 @@ export function App() {
   const [settled, setSettled] = useState(false);
   const [cancelProblem, setCancelProblem] = useState("");
   const [dataOffer, setDataOffer] = useState<RequestOutcome["dataOffer"]>();
+  // Where a link between a reply and its version points, in which workspace, and when it was
+  // followed, so following it again shows it again (A107).
+  const [linkedVersion, setLinkedVersion] = useState<{
+    workspaceId: string;
+    version: number;
+    asked: number;
+  }>();
+  const [linkedMessage, setLinkedMessage] = useState<{
+    workspaceId: string;
+    number: number;
+    asked: number;
+  }>();
   // A connection the last request needs, with that request and the workspace it was asked in (none
   // on the first run), to ask again there once it is added (A104). It is offered only while that
   // workspace is open, and goes when the person opens another (#455 review).
@@ -944,7 +956,21 @@ export function App() {
               // Kept conversation remains available whatever the setup; asking needs it (PLAT-03).
               // Stable pane positions preserve the running tool through conversation changes.
               const chatPane = (setup?.ready || chat.messages(openId).length > 0) && (
-                <Chat messages={chat.messages(openId)} />
+                <Chat
+                  messages={chat.messages(openId)}
+                  {...(openId
+                    ? {
+                        // A reply's link opens History at its version, highlighted (A107).
+                        onVersion: (version: number) => {
+                          setLinkedVersion({ workspaceId: openId, version, asked: Date.now() });
+                          setPanelTab("history");
+                        },
+                      }
+                    : {})}
+                  {...(linkedMessage && linkedMessage.workspaceId === openId
+                    ? { linked: linkedMessage }
+                    : {})}
+                />
               );
               const toolPane = current && (
                 <ToolPanel
@@ -1020,6 +1046,30 @@ export function App() {
                         workspace={current}
                         changes={toolChanges}
                         place="panel"
+                        {...(linkedVersion && linkedVersion.workspaceId === current.id
+                          ? { linked: linkedVersion }
+                          : {})}
+                        hasMessage={(version) =>
+                          chat
+                            .messages(current.id)
+                            .some((message) => message.version === version && message.number)
+                        }
+                        onConversation={(version) => {
+                          // The reply that made it, if the conversation still has it (A107).
+                          const reply = chat
+                            .messages(current.id)
+                            .findLast((message) => message.version === version && message.number);
+                          if (!reply?.number) {
+                            setNotice(t("history.messageGone", { index: version }));
+                            return;
+                          }
+                          setLinkedMessage({
+                            workspaceId: current.id,
+                            number: reply.number,
+                            asked: Date.now(),
+                          });
+                          setPanelTab("conversation");
+                        }}
                         onChanged={async (done) => {
                           await refresh().catch(report);
                           setReloads((n) => n + 1);

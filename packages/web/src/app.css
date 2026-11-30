@@ -14,6 +14,9 @@
   --host-drawer: #fafcf7;
   --host-bubble: #eaf0e3;
   --host-row: #e4edd9;
+  /* What a link between a reply and its version points to, and the links' text (A107). */
+  --host-linked: #eef3e7;
+  --host-link: #3e5a35;
   /* What can't be undone, such as emptying the trash: about 7:1 on the page (A102). */
   --host-danger: #9b3028;
 }
@@ -850,6 +853,15 @@ button.primary {
   border-bottom: 1px solid var(--host-line);
   border-left: 3px solid transparent;
 }
+/* The version a reply's link points to (A107), as s-history shows it. */
+.history-version.history-linked {
+  border-left-color: var(--ui-accent);
+  background: var(--host-linked);
+}
+.history-version.history-linked:focus-visible {
+  outline: 3px solid var(--ui-accent);
+  outline-offset: -3px;
+}
 .history-version-head {
   display: flex;
   align-items: center;
@@ -1388,6 +1400,41 @@ button.primary {
   padding: 0.875rem 1rem;
   background: var(--host-bubble);
   border-radius: 12px 12px 3px 12px;
+}
+/* A reply's version, a link to it in History (A107), as r-conversation shows it. */
+.chat-version {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  min-height: 32px;
+  margin-top: 8px;
+  padding: 0 10px;
+  border: 1px solid var(--host-panel-border);
+  border-radius: 999px;
+  background: var(--ui-surface);
+  color: var(--host-link);
+  font: inherit;
+  font-size: 0.8125rem;
+  font-weight: 600;
+  cursor: pointer;
+}
+.chat-version:hover {
+  background: var(--host-bubble);
+}
+.chat-version svg {
+  width: 15px;
+  height: 15px;
+}
+/* The reply a version's link points to (A107). */
+.chat-log .chat-linked {
+  margin-left: -0.75rem;
+  padding: 0.5rem 0.75rem;
+  border-left: 3px solid var(--ui-accent);
+  border-radius: 0 8px 8px 0;
+  background: var(--host-linked);
+}
+.chat-log .chat-linked:focus-visible {
+  outline: 3px solid var(--ui-accent);
 }
 .chat-speaker {
   display: block;

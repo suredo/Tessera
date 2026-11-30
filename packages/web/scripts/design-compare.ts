@@ -21,7 +21,14 @@ import { addConnection } from "../../server/src/connections/index.ts";
 import { createScriptedProvider, ProviderError } from "../../server/src/providers/index.ts";
 import { addToChat } from "../../server/src/chat/chat.ts";
 import { deleteSavedTool, deleteWorkspace } from "../../server/src/trash/index.ts";
-import { describeSavedTool, listWorkspaces, saveTool } from "../../server/src/workspaces/index.ts";
+import {
+  activateVersion,
+  createWorkspace,
+  describeSavedTool,
+  listWorkspaces,
+  saveTool,
+} from "../../server/src/workspaces/index.ts";
+import { saveVersion } from "../../server/src/versions/index.ts";
 import { seedSamples } from "../../../scripts/seed.ts";
 
 const root = path.join(path.dirname(fileURLToPath(import.meta.url)), "..", "..", "..");
@@ -33,6 +40,8 @@ const out = path.join(root, "test-output", "design-compare");
 const DESKTOP = { app: { width: 1280, height: 800 }, mockup: { width: 1440, height: 900 } };
 const PHONE = { app: { width: 320, height: 700 }, mockup: { width: 390, height: 844 } };
 const LIST = "Shopping list";
+/** A tool through four versions, whose conversation has the replies that made 3 and 4 (A107). */
+const CHART = "Country chart";
 const WIDE = "Wide board";
 
 type State = {
@@ -103,6 +112,28 @@ const STATES: State[] = [
     },
   },
   // Conversation and history (A105): the panel on its History tab, docked and on a phone.
+  // Replies and versions linked (A107): a reply's link, and History opened from it.
+  {
+    id: "r-conversation",
+    title: "Conversation, replies linked to versions",
+    viewport: DESKTOP,
+    folder: "conversation-history",
+    reach: async (page) => {
+      await openTool(page, CHART);
+      await openConversation(page, "float");
+    },
+  },
+  {
+    id: "s-history",
+    title: "History, opened from a reply's link",
+    viewport: DESKTOP,
+    folder: "conversation-history",
+    reach: async (page) => {
+      await openTool(page, CHART);
+      await openConversation(page, "float");
+      await page.getByRole("button", { name: "Version 4, in History" }).click();
+    },
+  },
   {
     id: "u-docked-history",
     title: "Docked, History tab",
@@ -594,6 +625,25 @@ try {
       text:
         "Tessera can't make that.\n\nThe chart is drawn by Tessera itself, and a tool can't add " +
         "hover tooltips to it or change how it behaves.",
+    },
+  ]);
+  const chart = createWorkspace(app.folder, CHART).id;
+  ["Chart", "Chart with totals", "Chart with checks", "Chart with values"].forEach((text, at) => {
+    const done = activateVersion(app.folder, chart, saveVersion(app.folder.db, testTool(text)), at);
+    if (!done.ok) throw new Error(done.message);
+  });
+  addToChat(app.folder, chart, [
+    { from: "person", text: "let me hide a country from the chart" },
+    {
+      from: "tessera",
+      text: "Done. Each country under the chart has a check: untick it to hide its bar.",
+      version: 3,
+    },
+    { from: "person", text: "show each country's value above its bar" },
+    {
+      from: "tessera",
+      text: "Done. Each bar now shows its value above it, in billions of US dollars.",
+      version: 4,
     },
   ]);
   const browser = await chromium.launch({ channel: "chrome" });
