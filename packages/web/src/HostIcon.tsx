@@ -7,6 +7,8 @@ const paths = {
   expand: "M9 4H4v5m11-5h5v5M4 15v5h5m6 0h5v-5",
   chat: "M5 18 3 21v-6a8 8 0 1 1 4 4ZM8 9h8M8 13h5",
   send: "m5 12 14-7-5 14-3-6-6-1Zm6 1 8-8",
+  // A stop sign's square, for stopping the running request (A108).
+  stop: "M8 6h8a2 2 0 0 1 2 2v8a2 2 0 0 1-2 2H8a2 2 0 0 1-2-2V8a2 2 0 0 1 2-2Z",
   grip: "M8 8h.01M16 8h.01M8 12h.01M16 12h.01M8 16h.01M16 16h.01",
   panel: "M6 4h12a3 3 0 0 1 3 3v10a3 3 0 0 1-3 3H6a3 3 0 0 1-3-3V7a3 3 0 0 1 3-3ZM14 4v16",
   close: "m6 6 12 12M6 18 18 6",

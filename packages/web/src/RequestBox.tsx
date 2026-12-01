@@ -34,6 +34,15 @@ type Props = {
   disabled?: boolean;
   /** False where the screen shows the progress itself, as the first run's conversation (A100). */
   showProgress?: boolean;
+  /**
+   * Stops the running request: while one runs, Send's place holds Stop, a stop sign named
+   * "Cancel request" (A108). Without it, Send stays, off.
+   */
+  onStop?: () => void;
+  /** True once Stop was pressed and the request is stopping: Stop is off. */
+  stopping?: boolean;
+  /** False once the running request can no longer be stopped, such as once it was: Send shows, off. */
+  stoppable?: boolean;
 };
 
 export function RequestBox({
@@ -45,7 +54,12 @@ export function RequestBox({
   size = "bar",
   disabled = false,
   showProgress = true,
+  onStop,
+  stopping = false,
+  stoppable = true,
 }: Props) {
+  // While a request runs, Stop takes Send's place (A108).
+  const stop = working && stoppable && onStop;
   const [request, setRequest] = useState("");
   const off = working || disabled;
   const send = async () => {
@@ -88,15 +102,27 @@ export function RequestBox({
           {field}
           <div className="ask-card-foot">
             <p>{disabled || working ? "" : t("request.hint")}</p>
-            <button
-              type="button"
-              className="primary ask-card-send"
-              disabled={off}
-              onClick={() => void send()}
-            >
-              <HostIcon name="send" />
-              {t("request.send")}
-            </button>
+            {stop ? (
+              <button
+                type="button"
+                className="primary ask-card-send ask-stop"
+                disabled={stopping}
+                onClick={onStop}
+              >
+                <HostIcon name="stop" />
+                {t("request.cancel")}
+              </button>
+            ) : (
+              <button
+                type="button"
+                className="primary ask-card-send"
+                disabled={off}
+                onClick={() => void send()}
+              >
+                <HostIcon name="send" />
+                {t("request.send")}
+              </button>
+            )}
           </div>
         </div>
       ) : (
@@ -105,16 +131,29 @@ export function RequestBox({
           {label}
           {field}
           {conversation}
-          <button
-            type="button"
-            className="primary icon-button ask-send"
-            aria-label={t("request.send")}
-            title={t("request.send")}
-            disabled={off}
-            onClick={() => void send()}
-          >
-            <HostIcon name="send" />
-          </button>
+          {stop ? (
+            <button
+              type="button"
+              className="primary icon-button ask-send ask-stop"
+              aria-label={t("request.cancel")}
+              title={t("request.cancel")}
+              disabled={stopping}
+              onClick={onStop}
+            >
+              <HostIcon name="stop" />
+            </button>
+          ) : (
+            <button
+              type="button"
+              className="primary icon-button ask-send"
+              aria-label={t("request.send")}
+              title={t("request.send")}
+              disabled={off}
+              onClick={() => void send()}
+            >
+              <HostIcon name="send" />
+            </button>
+          )}
         </div>
       )}
       {showProgress && <RequestProgress working={working} progress={progress} />}

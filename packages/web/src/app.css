@@ -1085,6 +1085,8 @@ button.primary {
 .split.floating:not(.sheet) .conversation-head {
   cursor: grab;
   touch-action: none;
+  /* A drag starts with a press, which would otherwise select the title's text. */
+  user-select: none;
 }
 .split.moving .conversation-head {
   cursor: grabbing;
@@ -1286,6 +1288,46 @@ button.primary {
 .split-divider:hover,
 .split-divider:focus-visible {
   background-color: var(--ui-accent-soft);
+}
+/* No tool open, or none showing (A108): the invitation, or the tool's status, such as that it
+   has no tool yet, centred in what the panel leaves. Docked, the tool's area is already beside the
+   panel. Floating, the side the panel is on is padded to its far edge and 1.5rem more, from the
+   same --chat-x that places it, so the text never sits under it. */
+.split .tool-panel:not(.full-screen) > .tool-body.quiet {
+  display: grid;
+  place-content: center;
+  place-items: center;
+  text-align: center;
+}
+.split-empty {
+  display: grid;
+  place-items: center;
+  height: 100%;
+  box-sizing: border-box;
+  padding: var(--ui-space-5);
+  text-align: center;
+}
+.split-empty > div {
+  max-width: 28rem;
+}
+.split-empty h2 {
+  margin: 0 0 var(--ui-space-2);
+  font-size: var(--ui-size-title);
+}
+.split-empty p {
+  margin: 0;
+  color: var(--ui-text-secondary);
+}
+.split.floating.conversation-open:not(.sheet).panel-right
+  :is(.split-empty, .tool-panel:not(.full-screen) > .tool-body.quiet) {
+  padding-right: calc(100% - (100% - 3rem - min(23.75rem, 100% - 1rem)) * var(--chat-x, 1));
+}
+.split.floating.conversation-open:not(.sheet).panel-left
+  :is(.split-empty, .tool-panel:not(.full-screen) > .tool-body.quiet) {
+  padding-left: calc(
+    3rem + (100% - 3rem - min(23.75rem, 100% - 1rem)) * var(--chat-x, 0) +
+      min(23.75rem, 100% - 1rem)
+  );
 }
 .split.dragging .split-second,
 .split.moving .split-second,

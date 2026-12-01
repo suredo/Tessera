@@ -61,6 +61,10 @@ type EmptyProps = {
   requesting?: boolean;
   /** The running request's stage and elapsed time (GEN-16). */
   progress?: Progress;
+  /** Stops the running request, from Stop in Send's place (A108). */
+  onStop?: () => void;
+  stopping?: boolean;
+  stoppable?: boolean;
   cancelControl?: React.ReactNode;
   /** A connection the request needs, offered to add and go on (A104). */
   connectionOffer?: React.ReactNode;
@@ -80,6 +84,9 @@ export function EmptyState({
   onRequest,
   requesting = false,
   progress,
+  onStop,
+  stopping = false,
+  stoppable = true,
   cancelControl,
   connectionOffer,
   details,
@@ -98,6 +105,9 @@ export function EmptyState({
       disabled={!setup?.ready}
       progress={progress}
       onRequest={onRequest}
+      {...(onStop ? { onStop } : {})}
+      stopping={stopping}
+      stoppable={stoppable}
       showProgress={!talking}
     />
   );
@@ -367,11 +377,19 @@ export function App() {
       if (control.current === owner) setCancelProblem(t("request.cancelUnknown"));
     }
   };
-  const cancelControl = ((requesting && !settled) || dataOffer) && (
+  // A running request is stopped from Stop, in Send's place, on a screen with the ask bar (A108).
+  // Settings, the trash and My tools have none, so Cancel stays here; and so it does for changes
+  // waiting for review, with no request running, as Send is still how the person answers them.
+  const stoppable = requesting && !settled;
+  const askBarShown =
+    !outsideChat(view) && (workspaces?.length === 0 || (view === "workspaces" && !!setup?.ready));
+  const cancelControl = (stoppable || dataOffer) && (
     <div className="request-control">
-      <button type="button" disabled={stopping} onClick={() => void cancelRequest()}>
-        {t("request.cancel")}
-      </button>
+      {(!stoppable || !askBarShown) && (
+        <button type="button" disabled={stopping} onClick={() => void cancelRequest()}>
+          {t("request.cancel")}
+        </button>
+      )}
       <p role="status">{cancelProblem || (stopping ? t("request.stopping") : "")}</p>
     </div>
   );
@@ -901,6 +919,9 @@ export function App() {
           onRequest={request}
           requesting={requesting}
           progress={progress}
+          onStop={() => void cancelRequest()}
+          stopping={stopping}
+          stoppable={stoppable}
           cancelControl={cancelControl}
           connectionOffer={connectionOfferCard}
           details={<Details workspace={null} changes={settledRequests} />}
@@ -946,12 +967,6 @@ export function App() {
       {view === "workspaces" ? (
         <>
           <main>
-            {!current && (
-              <>
-                <h2>{t("home.heading")}</h2>
-                <p>{t("home.intro")}</p>
-              </>
-            )}
             {(() => {
               // Kept conversation remains available whatever the setup; asking needs it (PLAT-03).
               // Stable pane positions preserve the running tool through conversation changes.
@@ -1038,7 +1053,17 @@ export function App() {
               return (
                 <Split
                   first={chatPane}
-                  second={toolPane}
+                  second={
+                    toolPane || (
+                      // No tool open: the invitation, centred in the space the panel leaves (A108).
+                      <div className="split-empty">
+                        <div>
+                          <h2>{t("home.heading")}</h2>
+                          <p>{t("home.intro")}</p>
+                        </div>
+                      </div>
+                    )
+                  }
                   history={
                     current?.currentVersion ? (
                       <History
@@ -1096,6 +1121,9 @@ export function App() {
                         working={requesting}
                         progress={progress}
                         onRequest={request}
+                        onStop={() => void cancelRequest()}
+                        stopping={stopping}
+                        stoppable={stoppable}
                         placeholder={current ? t("request.placeholderChange") : undefined}
                         conversation={opener}
                       />
