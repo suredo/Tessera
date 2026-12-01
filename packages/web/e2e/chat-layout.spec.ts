@@ -1,6 +1,7 @@
 import { expect, test, type Page } from "@playwright/test";
 import { AxeBuilder } from "@axe-core/playwright";
 import type { Intent } from "../../contracts/src/index.ts";
+import { addToChat } from "../../server/src/chat/index.ts";
 import { UNKNOWN_USAGE, type Provider } from "../../server/src/providers/index.ts";
 import { en } from "../src/i18n/en.ts";
 import { createWorkspace } from "../../server/src/workspaces/index.ts";
@@ -585,6 +586,47 @@ test.describe("phone: the conversation as a bottom sheet (f-mobile-chat)", () =>
     await expect(tool(page).getByLabel("Note")).toHaveValue("Unfinished");
     await expect(page.getByRole("textbox", { name: en["request.label"] })).toHaveValue("Draft");
   });
+  test("APP-11: a conversation longer than the sheet takes the keyboard's focus and scrolls with it; a short one adds no stop", async ({
+    page,
+  }) => {
+    const name = `Long ${Math.random().toString(36).slice(2, 7)}`;
+    const id = workspaceWith(app.folder, name, testTool(name));
+    addToChat(
+      app.folder,
+      id,
+      Array.from({ length: 12 }, (_, at) => [
+        { from: "person" as const, text: `Request number ${at + 1}` },
+        { from: "tessera" as const, text: `Reply number ${at + 1}, said in a few words.` },
+      ]).flat(),
+    );
+    await page.goto(app.url);
+    await selectWorkspace(page, name);
+    await openChat(page);
+    const sheet = page.getByRole("dialog", { name: en["chat.panelLabel"] });
+    const log = sheet.locator("section.chat");
+    await expect(log).toHaveAttribute("tabindex", "0");
+    expect((await new AxeBuilder({ page }).analyze()).violations).toEqual([]);
+    // Reached with Tab, and scrolled with the keys.
+    await log.evaluate((node) => {
+      node.scrollTop = 0;
+    });
+    await log.focus();
+    await expect(log).toBeFocused();
+    await page.keyboard.press("End");
+    await expect.poll(() => log.evaluate((node) => node.scrollTop)).toBeGreaterThan(0);
+    // A conversation that fits adds no stop to the sheet.
+    await page.keyboard.press("Escape");
+    const short = `Short ${Math.random().toString(36).slice(2, 7)}`;
+    addToChat(app.folder, workspaceWith(app.folder, short, testTool(short)), [
+      { from: "person", text: "One request" },
+      { from: "tessera", text: "One reply." },
+    ]);
+    await page.goto(app.url);
+    await selectWorkspace(page, short);
+    await openChat(page);
+    await expect(page.locator("section.chat")).not.toHaveAttribute("tabindex", /.*/);
+  });
+
   test("APP-01, TEST-06: Focus and conversation controls remain reachable without horizontal overflow", async ({
     page,
   }) => {
