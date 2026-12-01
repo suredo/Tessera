@@ -4,7 +4,7 @@ title: "M4: First release, v0.1"
 description: "Useful-immediately generation, more profiles, files and data providers, and the v0.1 acceptance run."
 tags: [roadmap, first-release]
 status: draft
-generated: { by: claude-code/claude-opus-5-5, at: 2026-12-01T07:00:00Z }
+generated: { by: claude-code/claude-opus-5-5, at: 2026-12-01T08:00:00Z }
 ---
 # M4: First release, v0.1 (size L, live budget about 140 calls)
 
@@ -18,7 +18,7 @@ generated: { by: claude-code/claude-opus-5-5, at: 2026-12-01T07:00:00Z }
 | Files in and out through the asset store (for the image editor, T14); connections to outside services for T7, which the person adds (ADR 0015), with images delivered as assets and videos opened on their own site | CAP-02, CAP-03, DATA-11 |
 | Tessera offers the connection a request needs, for the person to confirm in the conversation, and never says tools can't reach the internet when a connection would allow it (D13, A104, [#451](https://github.com/suredo/Tessera/issues/451)) | CAP-02, GEN-08, GEN-12, SEC-02 |
 | Connection boundary checks ([#349](https://github.com/suredo/Tessera/issues/349)) | CNX-01, CNX-02, CNX-03, CNX-04, CNX-05, CNX-06, CNX-07, CNX-08, CNX-09 |
-| A tool plays video and audio from its own connections' addresses, outside checks (A109) | CNX-10, SBX-03 |
+| A tool plays video and audio from its own connections' addresses, outside checks (A109, [#472](https://github.com/suredo/Tessera/issues/472)); its boundary check, `CNX-10`, comes with the code | CAP-02, RUN-01, SBX-03 |
 | File boundary checks ([#350](https://github.com/suredo/Tessera/issues/350)) | FIL-01, FIL-02, FIL-03, FIL-04, FIL-05 |
 | Details view complete (source, versions, checks, ledger, diagnostics) | UX-06, APP-09, OBS-01 |
 | Metrics report from the ledger | OBS-03 |
