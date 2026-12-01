@@ -1,4 +1,4 @@
-import { useEffect, useRef, type ReactNode } from "react";
+import { useEffect, useRef, useState, type ReactNode } from "react";
 import type { ShownMessage } from "./chat.ts";
 import { HostIcon } from "./HostIcon.tsx";
 import { t } from "./i18n/translate.ts";
@@ -24,6 +24,20 @@ type Props = {
 
 export function Chat({ messages, children, onVersion, linked }: Props) {
   const end = useRef<HTMLDivElement>(null);
+  // A conversation longer than its panel scrolls, and so takes the keyboard's focus too, so the
+  // arrow keys can scroll it, such as in the phone's sheet (APP-11); one that fits adds no stop.
+  const section = useRef<HTMLElement>(null);
+  const [scrolls, setScrolls] = useState(false);
+  useEffect(() => {
+    const node = section.current;
+    if (!node || typeof ResizeObserver === "undefined") return;
+    const measure = () => setScrolls(node.scrollHeight > node.clientHeight + 1);
+    const watch = new ResizeObserver(measure);
+    watch.observe(node);
+    for (const child of node.children) watch.observe(child);
+    measure();
+    return () => watch.disconnect();
+  }, [messages.length]);
   const target = useRef<HTMLDivElement>(null);
   // The newest message in view, without moving the page around it.
   const newest = messages.at(-1);
@@ -39,7 +53,12 @@ export function Chat({ messages, children, onVersion, linked }: Props) {
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [linked?.asked]);
   return (
-    <section className="chat" aria-label={t("chat.label")}>
+    <section
+      ref={section}
+      className="chat"
+      aria-label={t("chat.label")}
+      tabIndex={scrolls ? 0 : undefined}
+    >
       {messages.length === 0 && <p>{t("chat.empty")}</p>}
       <div className="chat-log" role="log" aria-label={t("chat.log")}>
         {messages.map((message, index) => {

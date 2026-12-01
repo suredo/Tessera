@@ -2,6 +2,8 @@
 
 ## 2026-12-01
 
+* **Changed**: A long conversation scrolls with the keyboard (`APP-11`): the [web app](code/web/package.md)'s conversation takes the keyboard's focus when it is longer than its panel, as in the phone's sheet, so the keys scroll it; axe no longer finds a scrolling area with nothing to focus. Recorded by `claude-code/claude-opus-5-5` at 2026-12-01T06:00:00Z.
+
 * **Changed**: Stop takes Send's place, and a tool area's status sits beside the panel (decision [A108](decisions/decision-log.md), the owner's choice): the [web app](code/web/package.md)'s ask bar shows Stop, a stop sign, while a request runs, and Cancel stays only on screens with no ask bar and for changes waiting for review; with no tool showing, its status is centred in what the conversation panel leaves, floating or docked. Recorded by `claude-code/claude-opus-5-5` at 2026-12-01T05:00:00Z.
 
 ## 2026-11-30

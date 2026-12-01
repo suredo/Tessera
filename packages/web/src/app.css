@@ -1478,6 +1478,11 @@ button.primary {
 .chat-log .chat-linked:focus-visible {
   outline: 3px solid var(--ui-accent);
 }
+/* The conversation, focused to scroll it with the keyboard (APP-11). */
+.chat:focus-visible {
+  outline: 3px solid var(--ui-accent);
+  outline-offset: -3px;
+}
 .chat-speaker {
   display: block;
   margin-bottom: 0.375rem;
