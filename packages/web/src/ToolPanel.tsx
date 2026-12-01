@@ -302,7 +302,12 @@ export function ToolPanel({
       )}
       {/* Everything under the header scrolls here, so the header stays put and spans the panel,
           and, docked, the conversation can sit under it (APP-01, c-chat-docked). */}
-      <div className="tool-body">
+      {/* With no tool showing, only its status: said in the middle of what the panel leaves (A108). */}
+      <div
+        className={
+          !hasTool || mode === "minimized" || mode === "stopped" ? "tool-body quiet" : "tool-body"
+        }
+      >
         {question?.run === run && <WriteQuestion question={question.value} onAnswer={answer} />}
         {offer?.run === run && <SaveQuestion question={offer.value} onAnswer={decide} />}
         <p role="status" className="tool-status">

@@ -3,6 +3,7 @@ import { AxeBuilder } from "@axe-core/playwright";
 import type { Intent } from "../../contracts/src/index.ts";
 import { UNKNOWN_USAGE, type Provider } from "../../server/src/providers/index.ts";
 import { en } from "../src/i18n/en.ts";
+import { createWorkspace } from "../../server/src/workspaces/index.ts";
 import { startApp, testTool, TOOL_START, workspaceWith, type AppHost } from "./support/app-host.ts";
 import { clickToolAction } from "./support/tool-actions.ts";
 import { openWorkspaces, selectWorkspace } from "./support/workspace-actions.ts";
@@ -265,21 +266,6 @@ test.describe("desktop", () => {
     // Dragged by its header: here by its Conversation tab, which a drag doesn't choose.
     const tab = (await panel.getByRole("tab", { name: en["chat.label"] }).boundingBox())!;
     const grab = { x: tab.x + tab.width / 2, y: tab.y + tab.height / 2 };
-    console.log(
-      "PROBE",
-      await page.evaluate(() =>
-        [
-          ...document.querySelectorAll(
-            ".split-first .conversation-head > *, .split-first [role=tab]",
-          ),
-        ]
-          .map(
-            (e) =>
-              `${e.className || e.getAttribute("role")} ${Math.round(e.getBoundingClientRect().x)}+${Math.round(e.getBoundingClientRect().width)} ${getComputedStyle(e).flex}`,
-          )
-          .join(" | "),
-      ),
-    );
     await page.mouse.move(grab.x, grab.y);
     await page.mouse.down();
     await page.mouse.move(grab.x - 150, grab.y + 30, { steps: 3 });
@@ -352,6 +338,108 @@ test.describe("desktop", () => {
     } finally {
       await context.close();
     }
+  });
+
+  test("APP-01, A108: a workspace with no tool says so in the middle of what the panel leaves, floating on either side or docked, never under it", async ({
+    page,
+  }) => {
+    const name = `Blank ${Math.random().toString(36).slice(2, 7)}`;
+    createWorkspace(app.folder, name);
+    await page.goto(app.url);
+    // The panel at its usual place.
+    await page.evaluate(() => {
+      localStorage.removeItem("tessera.chatPlace");
+      localStorage.removeItem("tessera.chatPosition");
+    });
+    await page.reload();
+    await selectWorkspace(page, name);
+    const text = page.locator(".tool-body.quiet .tool-status");
+    await expect(text).toHaveText(en["tool.noTool"].replace("{name}", name));
+    await openChat(page);
+    const panel = page.locator(".split-first");
+    /**
+     * The text clear of the panel and centred in the space beside it: the tool area's content box,
+     * whose edge on the panel's side ends 1.5rem short of the panel when it floats.
+     */
+    // 1.5rem, and on the right the scrollbar space the area keeps.
+    const GAP = 24 + 16;
+    async function clearOfPanel() {
+      const box = (await text.boundingBox())!;
+      const beside = (await panel.boundingBox())!;
+      const content = await page.locator(".tool-body.quiet").evaluate((node) => {
+        const rect = node.getBoundingClientRect();
+        const style = getComputedStyle(node);
+        const left = rect.x + parseFloat(style.borderLeftWidth) + parseFloat(style.paddingLeft);
+        // clientWidth leaves out the scrollbar space the area keeps.
+        const right = rect.x + node.clientLeft + node.clientWidth - parseFloat(style.paddingRight);
+        const top = rect.y + parseFloat(style.borderTopWidth) + parseFloat(style.paddingTop);
+        const bottom =
+          rect.y + node.clientTop + node.clientHeight - parseFloat(style.paddingBottom);
+        return { left, right, top, bottom };
+      });
+      expect(
+        Math.abs(box.x + box.width / 2 - (content.left + content.right) / 2),
+      ).toBeLessThanOrEqual(1);
+      // In the middle of its height too.
+      expect(
+        Math.abs(box.y + box.height / 2 - (content.top + content.bottom) / 2),
+      ).toBeLessThanOrEqual(1);
+      const panelRight = beside.x > (content.left + content.right) / 2 + box.width / 2;
+      if (panelRight) {
+        expect(box.x + box.width).toBeLessThanOrEqual(beside.x);
+        expect(Math.round(beside.x - content.right)).toBeGreaterThanOrEqual(0);
+        expect(Math.round(beside.x - content.right)).toBeLessThanOrEqual(GAP);
+      } else {
+        expect(box.x).toBeGreaterThanOrEqual(beside.x + beside.width);
+        expect(Math.round(content.left - (beside.x + beside.width))).toBeGreaterThanOrEqual(0);
+        expect(Math.round(content.left - (beside.x + beside.width))).toBeLessThanOrEqual(GAP);
+      }
+    }
+    // Floating at its usual place, on the right.
+    await clearOfPanel();
+    // Dragged to the left: the text moves to the right of it.
+    // A workspace with no tool has no History tab: the panel is dragged by its title.
+    const tab = (await panel.locator(".conversation-head h2").boundingBox())!;
+    await page.mouse.move(tab.x + tab.width / 2, tab.y + tab.height / 2);
+    await page.mouse.down();
+    await page.mouse.move(0, tab.y + tab.height / 2, { steps: 4 });
+    await page.mouse.up();
+    await clearOfPanel();
+    // Docked: the tool's area is beside the panel, and the text centred in it.
+    await choose(page, en["chat.dock"]);
+    await clearOfPanel();
+    await page.screenshot({ path: test.info().outputPath("empty-docked.png") });
+    expect((await new AxeBuilder({ page }).analyze()).violations).toEqual([]);
+  });
+
+  test("GEN-01, A108: while a request runs, Stop takes Send's place in the ask bar", async ({
+    page,
+  }) => {
+    // A workspace of its own, so its turn doesn't lengthen the chat the other tests use.
+    const name = `Stop ${Math.random().toString(36).slice(2, 7)}`;
+    workspaceWith(app.folder, name, testTool(name));
+    await page.goto(app.url);
+    await selectWorkspace(page, name);
+    const box = page.getByRole("textbox", { name: en["request.label"] });
+    const send = page.getByRole("button", { name: en["request.send"] });
+    await box.fill("Do the thing");
+    await send.click();
+    const stop = page.getByRole("button", { name: en["request.cancel"] });
+    await expect(stop).toBeVisible();
+    await expect(send).toHaveCount(0);
+    // In Send's place, the bar's last control, and the only way to stop it there.
+    await expect(page.locator(".ask-bar > button").last()).toHaveAccessibleName(
+      en["request.cancel"],
+    );
+    await expect(stop.locator("svg")).toHaveCount(1);
+    await expect(
+      page.locator(".ask-bar").getByRole("button", { name: en["request.cancel"] }),
+    ).toHaveCount(1);
+    await page.screenshot({ path: test.info().outputPath("stop.png") });
+    // Back to Send once the request is over; stopping it is request-cancel.spec's.
+    await expect(page.getByRole("button", { name: en["request.send"] })).toBeVisible({
+      timeout: 30_000,
+    });
   });
 
   test("APP-01: a corner kept before free movement opens at that corner's place (A106)", async ({

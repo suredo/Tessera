@@ -358,6 +358,8 @@ export function Split({
         dragging && "dragging",
         lifted && "moving",
         pressed && "pressed",
+        // Which side the floating panel is on, so what is beside it keeps clear of it (A108).
+        place.x < 0.5 ? "panel-left" : "panel-right",
       ]
         .filter(Boolean)
         .join(" ")}

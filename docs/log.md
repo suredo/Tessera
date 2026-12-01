@@ -1,5 +1,9 @@
 # Documentation log
 
+## 2026-12-01
+
+* **Changed**: Stop takes Send's place, and a tool area's status sits beside the panel (decision [A108](decisions/decision-log.md), the owner's choice): the [web app](code/web/package.md)'s ask bar shows Stop, a stop sign, while a request runs, and Cancel stays only on screens with no ask bar and for changes waiting for review; with no tool showing, its status is centred in what the conversation panel leaves, floating or docked. Recorded by `claude-code/claude-opus-5-5` at 2026-12-01T05:00:00Z.
+
 ## 2026-11-30
 
 * **Changed**: Replies and versions link to each other (A107): in the [web app](code/web/package.md), a reply's "Version N" opens History at that version, highlighted and focused, and a version's "In the conversation" opens the reply that made it, highlighted and focused; following a link restores nothing. `pnpm design:compare` gains `r-conversation` and `s-history`. Part 2 of slice 4 of the [Conversation and history](roadmap/conversation-history.md) milestone, closing issue 463. Recorded by `claude-code/claude-opus-5-5` at 2026-11-30T02:00:00Z.
