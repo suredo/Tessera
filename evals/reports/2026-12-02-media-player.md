@@ -4,7 +4,7 @@ title: "NASA video player: live check"
 description: "After A109, the real pipeline offered NASA's files address in three of four offers, and the one tool it finished searched NASA's library but couldn't play, honestly, as its offer lacked that address; the approved ten calls ran out before a second tool, and the runs used eleven, one over."
 tags: [reports, generation, connections, runtime]
 status: stable
-generated: { by: claude-code/claude-opus-5-5, at: 2026-12-02T05:00:00Z }
+generated: { by: claude-code/claude-opus-5-5, at: 2026-12-02T08:00:00Z }
 ---
 
 # NASA video player: live check, 2026-12-02
@@ -12,6 +12,12 @@ generated: { by: claude-code/claude-opus-5-5, at: 2026-12-02T05:00:00Z }
 The question: once A109 is delivered (#473, #474, #475), does a request for a NASA video player make a tool that plays a NASA video? The script, [`evals/spikes/media-player/run.ts`](../spikes/media-player/run.ts), drives the whole path in Chrome on a Tessera of its own: the request, the connection Tessera offers, adding it, the tool made through the real pipeline and staging, and a video playing in it. The owner approved 10 calls on 2026-12-02 (ENG-07).
 
 **Result: not yet.** No tool played a NASA video within the approved calls. The sandbox side holds: the rehearsal's canned player, built on the same connection, played a real NASA video. The gap is the offer: the model doesn't always name the address NASA serves its files from, and without it a tool can't play.
+
+## What ran, and what didn't
+
+- **The real pipeline:** the intent stage, creation, the host's checks with their repairs, and staging's start and smoke checks (`RUN-03`, `VER-02`), against the connection's sample answers.
+- **Not run:** the checks written from the request (`VER-09`), which Tessera runs for a new tool that fits no profile. The script turns them off, in the live runs as in the rehearsal, because the rehearsal has no canned answers for them. So the finished tool and the rehearsal's player are no evidence for those checks, and a live run with them would spend one call more per tool.
+- **Not measured:** the request's whole time as the person waits for it. The script timed only the model's calls.
 
 ## Rehearsal (no cost)
 
@@ -39,19 +45,41 @@ The fix: the script now waits for Stop to show and then to go. The owner approve
 
 Attempt 1's tool searched NASA's library (25 videos for "rocket launch"), with a player and a list. Asked to play, it said plainly: "NASA keeps this video file on a different address that this tool is not allowed to reach, so it can't be played here." Its reply said the same: "Playing depends on where NASA hosts each video file." The sandbox did what A109 says, and the tool was honest about it.
 
-The script never checked why attempt 1 needed two repairs; the requests log has the failures.
+Why attempt 1 needed two repairs, from the requests log:
+
+1. **The data schema.** The creation put `videos` at the root of its data schema, not under `properties`. The host's schema check refused it ("has \"videos\" where only schema keywords go"). The shape is stated in `create.md` and the check is tested (`data-shape.test.ts`), so this was the model missing a stated rule, caught as designed. No new lesson.
+2. **An element's name made at run time.** The first repair fixed the schema but kept a helper, `mk(tag, text, cls)`, that calls `document.createElement(tag)`. The static check refused it ("creates an element whose name is computed at run time", tested in `static-check.test.ts`). The second repair wrote the names out, and the tool passed the host's checks and staging.
+
+   This was a gap in the prompt: the base rules said never to reach a property by a run-time name, but not an element's or an attribute's, which the check also refuses. That is the kind of split L-27 warns of. Recorded as [L-109](../../docs/lessons/tessera-issues.md) and fixed in #477, where the base rules now say it and `prompts.test.ts` pins it.
+
+The offer that missed the files address (L-108) has no offline replay. Its answer is in the run's requests log, and its check is the rerun's, on a budget for the owner, after #477.
 
 ## Cost
 
 | Run | Calls | Input tokens (cached) | Output tokens | Model time | Cost |
 | --- | --- | --- | --- | --- | --- |
-| 1 | 4 intent | 40,714 (most cached) | 4,092 | 21.1 s | $0.0045 |
+| 1 | 4 intent | 40,714 (29,962) | 4,092 | 21.1 s | $0.0045 |
 | 2 | 4 intent, 1 create, 2 repair (1 create refused) | 109,202 (65,694) | 20,658 | 106.0 s | $0.3174 |
 | **Total** | **11, one over the approved 10** | | | | **$0.32** |
 
 Over the cap: the rerun's cap of 7 was computed from run 1's summary, which missed its in-flight call. The harness caps each run, not the owner's total across runs. The script should have counted the ledger, not the summary.
 
-Per stage, run 2: intent p50 about 5.9 s; create 35.1 s; repair 22.8 to 25.4 s. `evals/src/runner/metrics.ts` reads a scenario runner's run, not this script's, so these are from the ledgers.
+## Metrics
+
+`evals/src/runner/metrics.ts` and `speed.ts` read a scenario runner's run, not this script's, so these are the same figures, worked out from the two runs' ledgers.
+
+| Stage | Calls | Failed | Refused by the cap | Usage nobody reported | p50 model time | p95 model time | Input tokens (cached) | Output tokens |
+| --- | --- | --- | --- | --- | --- | --- | --- | --- |
+| intent | 8 | 0 | 0 | 0 | 5.1 s | 7.3 s | 107,784 (90,700) | 8,328 |
+| create | 1 | 0 | 1 | 0 | 35.1 s | 35.1 s | 11,006 (0) | 6,130 |
+| repair | 2 | 0 | 0 | 0 | 22.8 s | 25.4 s | 31,126 (4,956) | 10,292 |
+
+Of the requests that made a tool, one (run 2, attempt 1):
+- It needed a repair: two, both for the host's checks.
+- It didn't pass the host's checks at the first try.
+- It passed staging at the first try, once the host's checks passed.
+
+**Speed against `OBS-04`: unmeasured.** The script didn't time the request as the person waits for it, only the model's calls: about 82.5 s of model time for that tool, from creation through its two repairs.
 
 ## Findings
 
