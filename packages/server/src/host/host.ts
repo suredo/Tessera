@@ -161,8 +161,8 @@ const run: {
   "connections.mediaOffer": (store, { workspaceId, origin }) => ({
     offer: mediaAddressOffer(store, workspaceId, origin),
   }),
-  "connections.addMediaAddress": (store, { workspaceId, origin }) => ({
-    connection: addMediaAddress(store, workspaceId, origin),
+  "connections.addMediaAddress": (store, { workspaceId, connection, origin }) => ({
+    connection: addMediaAddress(store, workspaceId, connection, origin),
   }),
   "chat.add": (store, { workspaceId, messages }) => ({
     messages: addToChat(store, workspaceId, messages),

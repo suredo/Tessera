@@ -306,8 +306,14 @@ export const HOST_ACTIONS = {
   },
   "connections.addMediaAddress": {
     args: z
-      .strictObject({ workspaceId: id, origin: connectionOriginSchema })
-      .describe("The person adds the offered address; refused unless the same offer stands."),
+      .strictObject({
+        workspaceId: id,
+        connection: connectionNameSchema,
+        origin: connectionOriginSchema,
+      })
+      .describe(
+        "The person adds the offered address to the connection they were shown; refused unless the same offer, for that connection, stands.",
+      ),
     result: z.strictObject({ connection: connectionSchema.describe("As kept, without its key.") }),
   },
   "versions.list": {

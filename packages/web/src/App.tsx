@@ -743,6 +743,7 @@ export function App() {
         try {
           await ask("connections.addMediaAddress", {
             workspaceId: mediaOffer.workspaceId,
+            connection: mediaOffer.connection,
             origin: mediaOffer.origin,
           });
         } catch (error) {

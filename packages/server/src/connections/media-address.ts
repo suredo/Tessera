@@ -46,7 +46,10 @@ export function mediaAddressOffer(
   if (!workspace?.currentVersion) return null;
   const version = loadVersion(store.db, workspace.currentVersion);
   if (version?.kind !== "ok") return null;
-  const own = listConnections(store).filter((c) => c.name in version.artifact.connections);
+  // Only names the version declares itself: never one an object inherits, such as "constructor".
+  const own = listConnections(store).filter((c) =>
+    Object.hasOwn(version.artifact.connections, c.name),
+  );
   // Already one of its addresses: it was blocked for some other reason, and adding changes nothing.
   if (own.some((c) => c.origins.includes(origin))) return null;
   const match = own.find(
@@ -58,19 +61,26 @@ export function mediaAddressOffer(
 }
 
 /**
- * Adds `origin` to the connection Tessera offers it for, once the person adds it, and returns the
- * connection as kept. Refused, changing nothing, unless the same offer stands now.
+ * Adds `origin` to `connection`, the one the person was shown, once they add it, and returns the
+ * connection as kept. Refused, changing nothing, unless the same offer, for that connection,
+ * stands now.
  */
-export function addMediaAddress(store: Store, workspaceId: string, origin: string): Connection {
+export function addMediaAddress(
+  store: Store,
+  workspaceId: string,
+  connection: string,
+  origin: string,
+): Connection {
   return store.db.transaction(() => {
     const offer = mediaAddressOffer(store, workspaceId, origin);
-    if (!offer) throw new Error("That address can't be added to this tool's connections.");
-    const connection = listConnections(store).find((c) => c.name === offer.connection)!;
+    if (offer?.connection !== connection)
+      throw new Error("That address can't be added to this tool's connections.");
+    const kept = listConnections(store).find((c) => c.name === connection)!;
     store.db.run(
       "UPDATE connections SET origins = ? WHERE name = ?",
-      JSON.stringify([...connection.origins, origin]),
-      offer.connection,
+      JSON.stringify([...kept.origins, origin]),
+      connection,
     );
-    return listConnections(store).find((c) => c.name === offer.connection)!;
+    return listConnections(store).find((c) => c.name === connection)!;
   });
 }

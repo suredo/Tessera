@@ -85,6 +85,18 @@ describe("offering the address a player was blocked from (A110, CNX-11)", () => 
     // The person's other connection on nasa.gov isn't the tool's: it is never offered for it.
     const onlyOther = player(store, ["pages"]);
     expect(mediaAddressOffer(store, onlyOther, FILES)).toBeNull();
+    // Nor one whose name an object inherits, which the version never declared (#479 review).
+    connect(store, "constructor", ["https://api.nasa.gov"]);
+    expect(mediaAddressOffer(store, onlyOther, FILES)).toBeNull();
+    expect(
+      answerHost(store, {
+        action: "connections.addMediaAddress",
+        args: { workspaceId: onlyOther, connection: "constructor", origin: FILES },
+      }),
+    ).toMatchObject({ ok: false, error: { code: "refused" } });
+    expect(listConnections(store).find((c) => c.name === "constructor")?.origins).toEqual([
+      "https://api.nasa.gov",
+    ]);
   });
 
   it("CNX-11: offers nothing already on the connection, past its limit of addresses, or for a workspace with no tool", async () => {
@@ -115,10 +127,18 @@ describe("offering the address a player was blocked from (A110, CNX-11)", () => 
         args: { workspaceId: id, origin: FILES },
       }),
     ).toMatchObject({ ok: true, result: { offer: { connection: "nasa", origin: FILES } } });
+    // Bound to the connection shown: one the offer doesn't name is refused (#479 review).
+    connect(store, "nasa-two", ["https://www.nasa.gov"]);
     expect(
       answerHost(store, {
         action: "connections.addMediaAddress",
-        args: { workspaceId: id, origin: FILES },
+        args: { workspaceId: id, connection: "nasa-two", origin: FILES },
+      }),
+    ).toMatchObject({ ok: false, error: { code: "refused" } });
+    expect(
+      answerHost(store, {
+        action: "connections.addMediaAddress",
+        args: { workspaceId: id, connection: "nasa", origin: FILES },
       }),
     ).toMatchObject({ ok: true, result: { connection: { name: "nasa" } } });
     expect(listConnections(store).find((c) => c.name === "nasa")?.origins).toEqual([
@@ -130,7 +150,7 @@ describe("offering the address a player was blocked from (A110, CNX-11)", () => 
       expect(
         answerHost(store, {
           action: "connections.addMediaAddress",
-          args: { workspaceId: id, origin },
+          args: { workspaceId: id, connection: "nasa", origin },
         }),
         origin,
       ).toMatchObject({ ok: false, error: { code: "refused" } });
