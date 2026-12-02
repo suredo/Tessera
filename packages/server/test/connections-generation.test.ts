@@ -108,6 +108,8 @@ describe("a request that may use a connection (CAP-02, A66, A74)", () => {
     const version = loadVersion(folder.db, reply.hash);
     expect(version?.kind === "ok" && version.artifact.connections).toEqual(uses("movies"));
 
+    // And to offer a service with where it keeps its files, not only its API (A109, L-108).
+    expect(calls[0]!.system).toContain("then fill neededConnection, with its files' address too");
     // The intent stage was told the names, never more.
     expect(calls[0]!.prompt).toContain('["movies","watch-list"]');
     expect(calls[0]!.prompt).not.toContain("api.example.com");
