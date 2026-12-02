@@ -69,6 +69,10 @@ export const PLAN = {
   playMs: 90_000,
 } as const;
 
+/** Whether an offer's addresses include where NASA serves its files, which playing needs (A109). */
+export const offersFiles = (origins: readonly string[]): boolean =>
+  origins.includes(PLAN.filesOrigin);
+
 // The dry run's canned answers: the offer, the request asked again, and a small player.
 const intent = (fields: Partial<Intent> & { kind: Intent["kind"] }): Intent =>
   ({
@@ -216,7 +220,7 @@ async function attempt(provider: Provider, folder: string, index: number): Promi
     await whileRunning(() => add.click());
     const connection = listConnections(app.folder)[0];
     result.offerOrigins = [...(connection?.origins ?? [])];
-    result.filesOriginOffered = result.offerOrigins.includes(PLAN.filesOrigin);
+    result.filesOriginOffered = offersFiles(result.offerOrigins);
     // The tool opens once the request has ended: given a little while to show.
     let frame: Frame | undefined;
     for (let waited = 0; waited < 30 && !frame; waited++) {

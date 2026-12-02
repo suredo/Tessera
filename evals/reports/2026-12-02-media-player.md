@@ -4,7 +4,7 @@ title: "NASA video player: live check"
 description: "After A109, the real pipeline offered NASA's files address in three of four offers, and the one tool it finished searched NASA's library but couldn't play, honestly, as its offer lacked that address; the approved ten calls ran out before a second tool, and the runs used eleven, one over."
 tags: [reports, generation, connections, runtime]
 status: stable
-generated: { by: claude-code/claude-opus-5-5, at: 2026-12-02T08:00:00Z }
+generated: { by: claude-code/claude-opus-5-5, at: 2026-12-02T10:00:00Z }
 ---
 
 # NASA video player: live check, 2026-12-02
@@ -52,7 +52,12 @@ Why attempt 1 needed two repairs, from the requests log:
 
    This was a gap in the prompt: the base rules said never to reach a property by a run-time name, but not an element's or an attribute's, which the check also refuses. That is the kind of split L-27 warns of. Recorded as [L-109](../../docs/lessons/tessera-issues.md) and fixed in #477, where the base rules now say it and `prompts.test.ts` pins it.
 
-The offer that missed the files address (L-108) has no offline replay. Its answer is in the run's requests log, and its check is the rerun's, on a budget for the owner, after #477.
+The four offers are kept as an offline replay (`evals/spikes/media-player/replays/2026-12-02-live.json`). `evals/test/media-player.test.ts` checks them without a model:
+- The host offers each as the model gave it.
+- The check's own verdict fails the one without the files address.
+- A tool on that offer gets a media rule without NASA's files, so it can't play, while one on a full offer gets it.
+
+Whether the revised prompt (#477) makes the model name it every time is the rerun's question, on a budget for the owner.
 
 ## Cost
 

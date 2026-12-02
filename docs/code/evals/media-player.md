@@ -4,9 +4,10 @@ title: "NASA video player check"
 description: "A live check, rehearsed free first, that a request for a NASA video player is offered NASA's connection with its files address, makes a tool through the real pipeline, and plays a NASA video in the sandbox (A109), within an approved cap."
 resource: ../../../evals/spikes/media-player/
 implements: [CAP-02, ENG-07, OBS-02]
+tests: [../../../evals/test/media-player.test.ts]
 tags: [code, evals, connections, runtime]
 status: draft
-generated: { by: claude-code/claude-opus-5-5, at: 2026-12-02T05:00:00Z }
+generated: { by: claude-code/claude-opus-5-5, at: 2026-12-02T10:00:00Z }
 ---
 
 # NASA video player check
@@ -20,7 +21,7 @@ generated: { by: claude-code/claude-opus-5-5, at: 2026-12-02T05:00:00Z }
 
 A request has started once Stop shows in Send's place and ended once it is gone (A108). Waiting on Send alone saw the request end before the second one started.
 
-- **`PLAN`:** the request, the files address, and the waits. Two attempts at most. `callCap` is the approved cap, which `--live` must repeat as `--approved-cap`.
+- **`PLAN`:** the request, the files address, and the waits. `offersFiles` says whether an offer's addresses include the files address; `replays/2026-12-02-live.json` keeps the four live offers, which `evals/test/media-player.test.ts` checks against it and against the media rule a tool on each would get (L-108). Two attempts at most. `callCap` is the approved cap, which `--live` must repeat as `--approved-cap`.
 - **`--dry-run`:** canned answers through the scripted provider, each after 3 s as a model's would come: the offer, the request asked again, and a small player that searches NASA's real API through the connection.
 - **`--live`:** the real CLI, through the harness, which refuses calls past the cap.
 - **Its setup:** it reads as ready without starting a program or probing a model. Checks written from the request are off, as the dry run has no answers for them.
@@ -34,4 +35,4 @@ The harness caps one run, not several. A rerun's remaining calls are counted fro
 
 Written by `node scripts/okf-check.mjs --fix`; don't edit it by hand.
 
-- `run.ts`: `PLAN`, `runMediaPlayerCheck`
+- `run.ts`: `PLAN`, `offersFiles`, `runMediaPlayerCheck`
