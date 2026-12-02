@@ -9,7 +9,7 @@ import {
   type HostActionName,
 } from "@tessera/contracts";
 import { afterAll, describe, expect, it } from "vitest";
-import { answerHost, hostRoutes, workspaceTools } from "../src/host/index.ts";
+import { answerHost, candidateMount, hostRoutes, workspaceTools } from "../src/host/index.ts";
 import { RequestLedger } from "../src/ledger/index.ts";
 import { startLocalServer } from "../src/http/index.ts";
 import { openDataFolder, type DataFolder } from "../src/storage/index.ts";
@@ -388,6 +388,46 @@ describe("the host route and the tools it serves (RUN-01, SEC-03)", () => {
     folder.close();
   });
 
+  it("A109, CNX-10: a workspace's tool may play media from its own connections' https addresses, a candidate's from none", async () => {
+    const folder = await newFolder();
+    ask(folder, "connections.add", {
+      connection: {
+        name: "videos",
+        origins: [
+          "https://images-api.nasa.gov",
+          "https://images-assets.nasa.gov",
+          "http://plain.example",
+        ],
+        auth: { kind: "none" },
+        key: null,
+      },
+    });
+    ask(folder, "connections.add", {
+      connection: {
+        name: "bank",
+        origins: ["https://bank.example"],
+        auth: { kind: "none" },
+        key: null,
+      },
+    });
+    const player = { ...tool, connections: { videos: { samples: {} } } } as Artifact;
+    const hash = saveVersion(folder.db, player);
+    const { workspace } = ask(folder, "workspaces.create", { title: "Player" });
+    expect(activateVersion(folder, workspace.id, hash, 0).ok).toBe(true);
+    const toolFor = workspaceTools(folder);
+    // Its own connection's https addresses only: not http, not the bank it doesn't name.
+    expect(toolFor(workspace.id)?.mediaOrigins).toEqual([
+      "https://images-api.nasa.gov",
+      "https://images-assets.nasa.gov",
+    ]);
+    // Being checked, from its candidate's mount: none.
+    expect(toolFor(candidateMount(hash))).not.toHaveProperty("mediaOrigins");
+    // Removed by the person: gone from the next mount.
+    ask(folder, "connections.remove", { name: "videos" });
+    expect(toolFor(workspace.id)?.mediaOrigins).toEqual([]);
+    folder.close();
+  });
+
   it("RUN-01: a workspace's mount shows its current tool, and nothing for one without a tool", async () => {
     const folder = await newFolder();
     const { workspace } = ask(folder, "workspaces.create", { title: "Errands" });
@@ -398,6 +438,7 @@ describe("the host route and the tools it serves (RUN-01, SEC-03)", () => {
       code: tool.code,
       ui: tool.ui,
       capabilities: tool.capabilities,
+      mediaOrigins: [],
     });
     expect(toolFor("not-a-workspace")).toBeUndefined();
     ask(folder, "workspaces.delete", { id: workspace.id });

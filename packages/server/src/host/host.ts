@@ -251,7 +251,9 @@ export const candidateMount = (hash: string): string => `v-${hash}`;
  * The tool each mount shows in the host app: a mount is a workspace, by its ID, and shows that
  * workspace's current tool version, its code and UI mode (RUN-01, RUN-05). A workspace that is
  * missing, in the trash, without a tool or with a damaged version shows nothing. A candidate's
- * mount shows that stored version, for staging.
+ * mount shows that stored version, for staging. A workspace's tool may also play video and audio
+ * from the https addresses of the connections its version names that the person still has; a
+ * candidate's, being checked, from none (A109).
  */
 export const workspaceTools =
   (store: Store): ToolFor =>
@@ -270,11 +272,15 @@ export const workspaceTools =
     const workspace = getWorkspace(store, mountId);
     if (!workspace?.currentVersion) return undefined;
     const version = loadVersion(store.db, workspace.currentVersion);
-    return version?.kind === "ok"
-      ? {
-          code: version.artifact.code,
-          ui: version.artifact.ui,
-          capabilities: version.artifact.capabilities,
-        }
-      : undefined;
+    if (version?.kind !== "ok") return undefined;
+    const named = new Set(Object.keys(version.artifact.connections));
+    return {
+      code: version.artifact.code,
+      ui: version.artifact.ui,
+      capabilities: version.artifact.capabilities,
+      mediaOrigins: listConnections(store)
+        .filter((connection) => named.has(connection.name))
+        .flatMap((connection) => connection.origins)
+        .filter((origin) => origin.startsWith("https://")),
+    };
   };

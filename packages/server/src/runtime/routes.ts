@@ -13,7 +13,7 @@ import {
 } from "@tessera/contracts";
 import {
   hostStyles,
-  TOOL_CSP,
+  toolCsp,
   TOOL_SANDBOX,
   UI_CHART_TOKENS,
   UI_TOKENS,
@@ -28,9 +28,13 @@ import type { Handler } from "../http/index.ts";
  * The tool a mount shows, its code, its UI mode and the capabilities it declares (none when it
  * doesn't say), or undefined if there is no such mount.
  */
-export type ToolFor = (
-  mountId: string,
-) => (Pick<Artifact, "code" | "ui"> & Partial<Pick<Artifact, "capabilities">>) | undefined;
+export type ToolFor = (mountId: string) =>
+  | (Pick<Artifact, "code" | "ui"> &
+      Partial<Pick<Artifact, "capabilities">> & {
+        /** Where its video and audio may also come from: its connections' https origins (A109). */
+        mediaOrigins?: readonly string[];
+      })
+  | undefined;
 
 // The browser scripts are TypeScript in @tessera/runtime; their types are stripped once, here.
 const runtimeSource = path.join(
@@ -127,7 +131,7 @@ export function runtimeRoutes(toolFor: ToolFor): Record<string, Handler> {
         res.writeHead(404, { "content-type": "text/plain; charset=utf-8" }).end("No such tool.");
         return;
       }
-      addPolicies(res, TOOL_CSP, TOOL_SANDBOX);
+      addPolicies(res, toolCsp(tool.mediaOrigins ?? []), TOOL_SANDBOX);
       html(res, toolDocument(tool, loadScripts().preamble));
     },
   };

@@ -1,6 +1,6 @@
 // What the server needs from the runtime, with no browser code: the documents' policies, the
 // loopback names and the host stylesheets. Imported as @tessera/runtime/policy.
-export { TOOL_CSP, TOOL_SANDBOX, wrapperCsp } from "./csp.ts";
+export { mediaOrigins, TOOL_CSP, TOOL_SANDBOX, toolCsp, wrapperCsp } from "./csp.ts";
 export { APP_HOST, isToolHost, RUNTIME_HOST } from "./protocol.ts";
 export {
   accessibilityCss,

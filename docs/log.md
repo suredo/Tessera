@@ -2,6 +2,8 @@
 
 ## 2026-12-01
 
+* **Changed**: The sandbox lets a tool's own player stream from its connections' addresses (A109, issue 472, part 2): the [runtime](code/runtime/package.md)'s `toolCsp`, the [runtime routes](code/server/runtime-routes.md) and [host](code/server/host-api.md) giving each mount its connections' https origins and a candidate's none; the [threat model](spec/threat-model.md) gains `CNX-10`, checked by the [web app](code/web/package.md)'s `connection-media.spec.ts`, and its guarantees, `RUN-01`, `CAP-02` and ADR 0015 no longer say pending. Recorded by `claude-code/claude-opus-5-5` at 2026-12-01T10:00:00Z.
+
 * **Changed**: A tool's own player may stream video and audio, with their caption tracks, from its connections' addresses (decision [A109](decisions/decision-log.md), the owner's choice), once issue 472 is delivered: [ADR 0015](decisions/adr/0015-person-connections.md) points 2 and 6, [`RUN-01`](spec/runtime.md), [`CAP-02`](spec/capabilities.md) and the [threat model](spec/threat-model.md)'s guarantees, `SBX-03` and `SBX-06` name the exception and what it accepts, and the [M4 roadmap](roadmap/m4-first-release.md) lists the work; its boundary check comes with the code. Recorded by `claude-code/claude-opus-5-5` at 2026-12-01T08:00:00Z.
 
 * **Changed**: A long conversation scrolls with the keyboard (`APP-11`): the [web app](code/web/package.md)'s conversation takes the keyboard's focus when it is longer than its panel, as in the phone's sheet, so the keys scroll it; axe no longer finds a scrolling area with nothing to focus. Recorded by `claude-code/claude-opus-5-5` at 2026-12-01T06:00:00Z.

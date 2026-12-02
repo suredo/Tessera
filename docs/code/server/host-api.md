@@ -7,7 +7,7 @@ implements: [CON-01, APP-09, UX-06]
 tests: [../../../packages/server/test/host-api.test.ts]
 tags: [code, server, api, host]
 status: draft
-generated: { by: claude-code/claude-opus-5-5, at: 2026-11-29T23:30:00Z }
+generated: { by: claude-code/claude-opus-5-5, at: 2026-12-01T10:00:00Z }
 ---
 
 # Purpose
@@ -21,7 +21,7 @@ Connects the host app's screens (#53) to the server's modules. Everything the ap
 - `src/host/host.ts`:
   - `answerHost` answers one request: an action and its arguments, checked against the contract, then run, and its result checked against the contract before it is sent (`CON-01`).
   - `hostRoutes` gives the local server the route: POST only, at most 64 KB, JSON. The [launcher](launcher.md) mounts it.
-  - `workspaceTools` gives the [runtime routes](runtime-routes.md) the tool each mount shows: a mount is a workspace, by its ID, and shows that workspace's current tool version, its code, UI mode and declared capabilities (so a tool that declares chart gets the chart library, `CAP-04`). A candidate's mount, `candidateMount` of its hash, shows that stored version, for staging (`RUN-03`).
+  - `workspaceTools` gives the [runtime routes](runtime-routes.md) the tool each mount shows: a mount is a workspace, by its ID, and shows that workspace's current tool version, its code, UI mode and declared capabilities (so a tool that declares chart gets the chart library, `CAP-04`). A candidate's mount, `candidateMount` of its hash, shows that stored version, for staging (`RUN-03`). A workspace's tool also gets the https addresses of the connections its version names that the person still has, where its video and audio may come from; a candidate's, being checked, gets none (A109, `CNX-10`).
 
 # Invariants
 

@@ -45,7 +45,7 @@ export {
 } from "./checks.ts";
 export { profileCheck } from "./profile-checks.ts";
 export { acceptanceChecks } from "./acceptance-check.ts";
-export { TOOL_CSP, TOOL_SANDBOX, wrapperCsp } from "./csp.ts";
+export { mediaOrigins, TOOL_CSP, TOOL_SANDBOX, toolCsp, wrapperCsp } from "./csp.ts";
 export { serverData, type Send } from "./server-data.ts";
 export { serverActivation, type Activate } from "./server-activation.ts";
 export {

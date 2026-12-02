@@ -7,7 +7,7 @@ implements: [RUN-01, SEC-03]
 tests: [../../../packages/server/test/runtime-routes.test.ts, ../../../packages/web/e2e/sandbox.spec.ts]
 tags: [code, server, runtime]
 status: draft
-generated: { by: codex/gpt-6, at: 2026-11-20T21:34:00Z }
+generated: { by: claude-code/claude-opus-5-5, at: 2026-12-01T10:00:00Z }
 ---
 
 # Purpose
@@ -18,7 +18,7 @@ Serves the two documents of the [runtime](../runtime/package.md) (`RUN-01`): `/r
 
 # Entry points
 
-- `src/runtime/routes.ts`: `runtimeRoutes` takes a `ToolFor`, which gives a mount's tool code, UI mode and declared capabilities, and returns the two routes; `toolDocument` builds a tool's document.
+- `src/runtime/routes.ts`: `runtimeRoutes` takes a `ToolFor`, which gives a mount's tool code, UI mode and declared capabilities, and the https origins its media may also come from (A109), and returns the two routes, the tool's document under the runtime's tool policy for those origins; `toolDocument` builds a tool's document.
 
 # Invariants
 
