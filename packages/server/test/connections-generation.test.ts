@@ -118,6 +118,10 @@ describe("a request that may use a connection (CAP-02, A66, A74)", () => {
     );
     expect(calls[1]!.prompt).toContain('[{"name":"movies","origins":["https://api.example.com"]}]');
     expect(calls[1]!.prompt).not.toContain("watch-list");
+    // And that its player may stream from a listed connection's https address, and no other (A109).
+    expect(calls[1]!.system).toContain(
+      "Video or audio the answer names plays straight from a listed connection's https address",
+    );
     for (const call of calls) {
       expect(`${call.system}${call.prompt}`).not.toContain(KEY);
     }
@@ -152,6 +156,8 @@ describe("a request that may use a connection (CAP-02, A66, A74)", () => {
     const reply = await generate(folder, provider, DEFAULT_ROUTES, { request: "A greeting" });
     expect(reply).toMatchObject({ kind: "candidate", capabilities: [] });
     expect(partsOf(calls[1]!)).not.toContain("connections");
+    // With no connection, nothing tells it a player may stream from anywhere (A109).
+    expect(calls[1]!.system).not.toContain("https address");
     folder.close();
   });
 
