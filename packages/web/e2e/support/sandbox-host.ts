@@ -1,6 +1,7 @@
 import diagnostics from "node:diagnostics_channel";
 import fs from "node:fs";
 import http, { type IncomingMessage } from "node:http";
+import https from "node:https";
 import type { AddressInfo, Socket } from "node:net";
 import os from "node:os";
 import path from "node:path";
@@ -13,6 +14,7 @@ import { bridgeRoutes } from "../../../server/src/bridge/index.ts";
 import { runtimeRoutes } from "../../../server/src/runtime/index.ts";
 import { openDataFolder, type DataFolder } from "../../../server/src/storage/index.ts";
 import { activationRoutes } from "../../../server/src/workspaces/index.ts";
+import { testCertificate } from "./test-cert.ts";
 
 // The sandbox's browser tests share this host (RUN-01, TEST-06): the real local server with its
 // guard and runtime routes, a small page standing in for the host app that mounts tools with the
@@ -61,6 +63,12 @@ export type SandboxHost = {
   /** Requests the probe server received since the last reset. */
   probeRequests: string[];
   /**
+   * With `httpsProbe`, a second probe server over https, its address ending in "/", and what
+   * it received since the last reset, each request with whether it carried a cookie (A109).
+   */
+  httpsProbeUrl: string | undefined;
+  httpsProbeRequests: string[];
+  /**
    * Connections the probe server accepted since the last reset, whether or not a request came on
    * them: Chrome connect before a blocked frame navigation is refused (issue 72).
    */
@@ -96,7 +104,13 @@ const asTool = (tool: TestTool): Pick<Artifact, "code" | "ui" | "capabilities"> 
 
 export async function startSandboxHost(
   tools: Record<string, TestTool>,
-  options: { data?: boolean } = {},
+  options: {
+    data?: boolean;
+    /** Starts an https probe server too, with a certificate made for the run (A109). */
+    httpsProbe?: boolean;
+    /** The tools, by mount, whose media may come from the https probe, as a connection's would. */
+    mediaFromHttpsProbe?: readonly string[];
+  } = {},
 ): Promise<SandboxHost> {
   let connections = 0;
   const probeRequests: string[] = [];
@@ -106,6 +120,23 @@ export async function startSandboxHost(
   });
   probe.on("connection", () => (connections += 1));
   await new Promise<void>((resolve) => probe.listen(0, "127.0.0.1", resolve));
+  const httpsProbeRequests: string[] = [];
+  const secure = options.httpsProbe
+    ? https.createServer(testCertificate(), (req, res) => {
+        httpsProbeRequests.push(
+          `${req.method} ${req.url}${req.headers.cookie ? " with a cookie" : ""}`,
+        );
+        // The tool may read a caption track only with the service's consent, as a real one gives.
+        res.setHeader("access-control-allow-origin", req.headers.origin ?? "*");
+        res.setHeader("access-control-allow-credentials", "true");
+        res.end("probe");
+      })
+    : undefined;
+  if (secure) await new Promise<void>((resolve) => secure.listen(0, "127.0.0.1", resolve));
+  const httpsProbeUrl = secure
+    ? `https://127.0.0.1:${(secure.address() as AddressInfo).port}/`
+    : undefined;
+  const media = new Set(options.mediaFromHttpsProbe ?? []);
 
   const webRoot = fs.mkdtempSync(path.join(os.tmpdir(), "tessera-sandbox-host-"));
   fs.writeFileSync(path.join(webRoot, "runtime.js"), await bundleRuntime());
@@ -124,7 +155,16 @@ export async function startSandboxHost(
     port: 0,
     webRoot,
     routes: {
-      ...runtimeRoutes((id) => (tools[id] ? asTool(tools[id]) : undefined)),
+      ...runtimeRoutes((id) =>
+        tools[id]
+          ? {
+              ...asTool(tools[id]),
+              ...(httpsProbeUrl && media.has(id)
+                ? { mediaOrigins: [new URL(httpsProbeUrl).origin] }
+                : {}),
+            }
+          : undefined,
+      ),
       ...(folder
         ? {
             ...bridgeRoutes(folder),
@@ -159,12 +199,15 @@ export async function startSandboxHost(
     hostRequests,
     hostConnections: () => hostConnections,
     probeRequests,
+    httpsProbeUrl,
+    httpsProbeRequests,
     probeConnections: () => connections,
     folder,
     reset: () => {
       hostRequests.length = 0;
       hostConnections = 0;
       probeRequests.length = 0;
+      httpsProbeRequests.length = 0;
       connections = 0;
     },
     close: async () => {
@@ -173,6 +216,10 @@ export async function startSandboxHost(
       await server.close();
       probe.closeAllConnections();
       await new Promise((resolve) => probe.close(resolve));
+      if (secure) {
+        secure.closeAllConnections();
+        await new Promise((resolve) => secure.close(resolve));
+      }
       fs.rmSync(webRoot, { recursive: true, force: true });
       folder?.close();
       if (dataDir) fs.rmSync(dataDir, { recursive: true, force: true });

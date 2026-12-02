@@ -10,6 +10,7 @@ import {
   TOOL_FRAME_PERMISSIONS,
   runtimeOriginFor,
   TOOL_CSP,
+  toolCsp,
   TOOL_EVENTS,
   TOOL_SANDBOX,
   wrapperCsp,
@@ -49,6 +50,43 @@ describe("the runtime's documents (RUN-01)", () => {
     }
     // Sandboxed with scripts only: never the same origin, so the tool's origin is null.
     expect(TOOL_SANDBOX).toBe("sandbox allow-scripts");
+  });
+
+  it("A109, CNX-10: lets video and audio come also from the https origins given, and nothing else from them, keeping every other rule", () => {
+    const tool = directives(
+      toolCsp([
+        "https://images-assets.nasa.gov",
+        "https://archive.org:8443",
+        "https://archive.org:8443",
+      ]),
+    );
+    expect(tool["media-src"]).toEqual([
+      "blob:",
+      "https://images-assets.nasa.gov",
+      "https://archive.org:8443",
+    ]);
+    // Everything else is as a tool with none has it.
+    const none = directives(TOOL_CSP);
+    for (const [name, values] of Object.entries(none)) {
+      if (name !== "media-src") expect(tool[name], name).toEqual(values);
+    }
+    // Only an https origin and nothing more can reach the policy: no http, path, wildcard,
+    // scheme alone, keyword or another directive smuggled in.
+    for (const bad of [
+      "http://images-assets.nasa.gov",
+      "https://images-assets.nasa.gov/video",
+      "https://*.nasa.gov",
+      "https:",
+      "*",
+      "'unsafe-inline'",
+      "https://a.example; connect-src *",
+      "https://a.example connect-src",
+      "https://A.example",
+      "https://user@a.example",
+    ]) {
+      expect(directives(toolCsp([bad]))["media-src"], bad).toEqual(["blob:"]);
+    }
+    expect(toolCsp()).toBe(TOOL_CSP);
   });
 
   it("lets the wrapper run only its own script and frame only the tool's document", () => {
