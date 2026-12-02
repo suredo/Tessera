@@ -4,3 +4,7 @@ packages:
 
 # Refuse to install on a Node version outside "engines" (A14).
 engineStrict: true
+
+# tldts's core, pinned to the release tldts 7.5.4 was published with, at least two weeks old (A110).
+overrides:
+  tldts-core: 7.5.4

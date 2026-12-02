@@ -532,6 +532,11 @@ export const en = {
   "connectionOffer.keyHeader": "Yours, sent in the {header} header",
   "connectionOffer.keyQuery": "Yours, sent in the address as {parameter}",
   "connectionOffer.add": "Add and continue",
+  "mediaOffer.heading": "Let {tool} play from {host}?",
+  "mediaOffer.intro":
+    "{tool} tried to play something from {host}, which your connection {connection} doesn't include yet. It's the same site, so Tessera can add it to that connection. Then the tool starts again and can play from there.",
+  "mediaOffer.add": "Add the address",
+  "mediaOffer.added": "Added {host} to your connection {connection}.",
   "connectionOffer.change": "Change it first",
   "connectionOffer.decline": "Not now",
   "connectionOffer.declined":

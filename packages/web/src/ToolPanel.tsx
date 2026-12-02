@@ -27,6 +27,8 @@ type Props = {
   onDataChanged?: () => void;
   /** Called once the person allowed the tool's changes through a connection (A72). */
   onConnectionUsed?: () => void;
+  /** Called with each https origin the running tool's video or audio was blocked from (A110). */
+  onMediaBlocked?: (origin: string) => void;
   /** Whether the tool takes the chat's place too; the app lays it out. */
   expanded?: boolean;
   /** Expands the tool, or puts it back beside the chat; none where there is no chat beside it. */
@@ -46,6 +48,7 @@ export function ToolPanel({
   workspace,
   onDataChanged,
   onConnectionUsed,
+  onMediaBlocked,
   expanded = false,
   onExpand,
   headerActions,
@@ -65,9 +68,11 @@ export function ToolPanel({
   // The latest callbacks, for a tool started earlier to reach.
   const dataChanged = useRef(onDataChanged);
   const connectionUsed = useRef(onConnectionUsed);
+  const mediaBlocked = useRef(onMediaBlocked);
   useEffect(() => {
     dataChanged.current = onDataChanged;
     connectionUsed.current = onConnectionUsed;
+    mediaBlocked.current = onMediaBlocked;
   });
   const name = workspace.title;
   const id = workspace.id;
@@ -146,6 +151,7 @@ export function ToolPanel({
       askToWrite,
       askToSave,
       onConnectionUsed: () => connectionUsed.current?.(),
+      onMediaBlocked: (origin) => mediaBlocked.current?.(origin),
     }).then(
       (running) => {
         if (running) setMode("running");

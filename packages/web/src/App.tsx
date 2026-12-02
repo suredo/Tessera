@@ -37,6 +37,7 @@ import { WorkspaceActions } from "./WorkspaceActions.tsx";
 import { WorkspaceDrawer } from "./WorkspaceDrawer.tsx";
 import { HostIcon } from "./HostIcon.tsx";
 import { ConnectionOffer } from "./ConnectionOffer.tsx";
+import { MediaAddressOffer } from "./MediaAddressOffer.tsx";
 
 // The host's main screen (APP-01, APP-02, APP-03): workspaces in a modal drawer over the open
 // workspace's chat and tool. With no workspaces it invites the person to describe what they need, with no
@@ -305,6 +306,14 @@ export function App() {
   // A connection the last request needs, with that request and the workspace it was asked in (none
   // on the first run), to ask again there once it is added (A104). It is offered only while that
   // workspace is open, and goes when the person opens another (#455 review).
+  // The address a running tool's player was blocked from, offered for its own connection (A110),
+  // and those the person said Not now to, by workspace, so the tool's next try isn't asked again.
+  const [mediaOffer, setMediaOffer] = useState<{
+    workspaceId: string;
+    connection: string;
+    origin: string;
+  } | null>(null);
+  const declinedMedia = useRef(new Set<string>());
   const [connectionOffer, setConnectionOffer] = useState<{
     offer: NonNullable<RequestOutcome["connectionOffer"]>;
     request: string;
@@ -711,6 +720,53 @@ export function App() {
     setConnectionOffer(null);
     setNotice(t("connectionOffer.declined"));
   };
+  // Asks the host what, if anything, to offer for an address the tool's media was blocked from:
+  // only one on its own connection's site (A110).
+  const offerMediaAddress = (workspaceId: string, origin: string) => {
+    if (declinedMedia.current.has(`${workspaceId} ${origin}`)) return;
+    ask("connections.mediaOffer", { workspaceId, origin }).then(
+      ({ offer }) => {
+        if (offer) setMediaOffer({ workspaceId, ...offer });
+      },
+      // Nothing to offer then; the tool still says it couldn't play.
+      () => undefined,
+    );
+  };
+  const mediaTool = mediaOffer && workspaces?.find((w) => w.id === mediaOffer.workspaceId);
+  const mediaOfferCard = mediaOffer && mediaOffer.workspaceId === openId && mediaTool && (
+    <MediaAddressOffer
+      key={mediaOffer.origin}
+      tool={mediaTool.title}
+      connection={mediaOffer.connection}
+      origin={mediaOffer.origin}
+      onAdd={async () => {
+        try {
+          await ask("connections.addMediaAddress", {
+            workspaceId: mediaOffer.workspaceId,
+            origin: mediaOffer.origin,
+          });
+        } catch (error) {
+          if (error instanceof HostError) setNotice(error.message);
+          else report(error);
+          return false;
+        }
+        setMediaOffer(null);
+        setNotice(
+          t("mediaOffer.added", {
+            host: new URL(mediaOffer.origin).host,
+            connection: mediaOffer.connection,
+          }),
+        );
+        // The tool starts again, allowed to play from there now (A109).
+        setReloads((n) => n + 1);
+        return true;
+      }}
+      onDecline={() => {
+        declinedMedia.current.add(`${mediaOffer.workspaceId} ${mediaOffer.origin}`);
+        setMediaOffer(null);
+      }}
+    />
+  );
   const connectionOfferCard = connectionOffer && connectionOffer.workspaceId === openId && (
     <ConnectionOffer
       key={connectionOffer.offer.name + connectionOffer.request}
@@ -995,6 +1051,7 @@ export function App() {
                   workspace={current}
                   navigation={drawerOpener}
                   onDataChanged={() => setToolChanges((n) => n + 1)}
+                  onMediaBlocked={(origin) => offerMediaAddress(current.id, origin)}
                   onConnectionUsed={() => setConnectionUses((n) => n + 1)}
                   expanded={toolExpanded}
                   onExpand={chatPane ? setExpanded : undefined}
@@ -1266,6 +1323,7 @@ export function App() {
           <DataChangeOffer offer={dataOffer} working={requesting} onChoose={takeDataOffer} />
         )}
         {connectionOfferCard}
+        {mediaOfferCard}
         {/* A saved tool the request matched: the person chooses (GEN-18). */}
         {offer && (
           <p className="offer">

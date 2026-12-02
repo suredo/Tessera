@@ -2,6 +2,8 @@
 
 ## 2026-12-02
 
+* **Changed**: Tessera offers to add the address a tool's player was blocked from (A110, issue 472): the [runtime](code/runtime/package.md) tells the host of a blocked video's address, never from a check; the [connections](code/server/connections.md) offer and add it only on the connection's own site, through two [host actions](code/server/host-api.md) in the [contracts](code/contracts/package.md); the [web app](code/web/package.md) shows the card. The [threat model](spec/threat-model.md) gains `CNX-11`, A110 and ADR 0015 no longer say pending, and the server takes `tldts` 7.5.4, its core pinned. Recorded by `claude-code/claude-opus-5-5` at 2026-12-02T12:00:00Z.
+
 * **Changed**: Decision [A110](decisions/decision-log.md), the owner's choice: Tessera offers to add the address a tool's player was blocked from, on the same site as its connection's, for the person to confirm; [ADR 0015](decisions/adr/0015-person-connections.md) and the [M4 roadmap](roadmap/m4-first-release.md) say so, its boundary check to come with the code. Recorded by `claude-code/claude-opus-5-5` at 2026-12-02T09:00:00Z.
 
 * **Changed**: The intent stage is asked to offer a service with where it keeps its files, not only its API (A109, [L-108](lessons/tessera-issues.md)): the rule moves from the offer's schema description into the [prompts](code/server/prompts.md)' `intent.md`, within its budget, and the [contracts](code/contracts/package.md) doc says so. The base rules now also say never to name an element or attribute at run time, which the static check already refused unstated ([L-109](lessons/tessera-issues.md)). Recorded by `claude-code/claude-opus-5-5` at 2026-12-02T06:00:00Z.

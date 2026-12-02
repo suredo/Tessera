@@ -93,8 +93,24 @@ import type { BridgeMethodName } from "@tessera/contracts";
     const reason = event.reason as { message?: unknown } | undefined;
     note(`An error nothing handled: ${String(reason?.message ?? event.reason)}`);
   });
+  // Video or audio blocked from an https address: told to the host once per address, which may
+  // offer to add it to one of the tool's connections (A110). The tool's code could say the same
+  // on its port, so this is only its word: the host decides what, if anything, to offer.
+  const mediaBlocked = new Set<string>();
   addEventListener("securitypolicyviolation", (event: SecurityPolicyViolationEvent) => {
     note(`Something the tool tried was blocked (${event.effectiveDirective}).`);
+    if (!event.isTrusted || event.effectiveDirective !== "media-src") return;
+    let origin: string;
+    try {
+      const url = new URL(event.blockedURI);
+      if (url.protocol !== "https:") return;
+      origin = url.origin;
+    } catch {
+      return;
+    }
+    if (mediaBlocked.has(origin)) return;
+    mediaBlocked.add(origin);
+    post({ mediaBlocked: origin });
   });
 
   // When the tool's own code had run: its script ends the document, so by DOMContentLoaded it has,

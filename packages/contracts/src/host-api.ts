@@ -6,6 +6,7 @@ import {
   CONNECTION_METHODS,
   connectionInputSchema,
   connectionNameSchema,
+  connectionOriginSchema,
   connectionSchema,
 } from "./connection.ts";
 import { jsonValueSchema } from "./json.ts";
@@ -287,6 +288,27 @@ export const HOST_ACTIONS = {
       .strictObject({ workspaceId: id, connection: connectionNameSchema })
       .describe("The person takes that permission back; the next change asks again."),
     result: z.strictObject({}),
+  },
+  // The address a running tool's player was blocked from (A110): offered to add to one of the
+  // tool's own connections only on that connection's own site, and added only when the person adds it.
+  "connections.mediaOffer": {
+    args: z
+      .strictObject({ workspaceId: id, origin: connectionOriginSchema })
+      .describe("Where the workspace's running tool was blocked from playing media."),
+    result: z.strictObject({
+      offer: z
+        .strictObject({ connection: connectionNameSchema, origin: connectionOriginSchema })
+        .nullable()
+        .describe(
+          "The tool's connection the address would join, on that connection's own site; null when none may take it.",
+        ),
+    }),
+  },
+  "connections.addMediaAddress": {
+    args: z
+      .strictObject({ workspaceId: id, origin: connectionOriginSchema })
+      .describe("The person adds the offered address; refused unless the same offer stands."),
+    result: z.strictObject({ connection: connectionSchema.describe("As kept, without its key.") }),
   },
   "versions.list": {
     args: z.strictObject({ workspaceId: id }),

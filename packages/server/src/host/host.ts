@@ -50,7 +50,9 @@ import { RequestLedger } from "../ledger/index.ts";
 import { addToChat, listChat } from "../chat/index.ts";
 import {
   addConnection,
+  addMediaAddress,
   allowWrites,
+  mediaAddressOffer,
   listConnections,
   recentRequests,
   removeConnection,
@@ -156,6 +158,12 @@ const run: {
     takeBackWrites(store, workspaceId, connection);
     return {};
   },
+  "connections.mediaOffer": (store, { workspaceId, origin }) => ({
+    offer: mediaAddressOffer(store, workspaceId, origin),
+  }),
+  "connections.addMediaAddress": (store, { workspaceId, origin }) => ({
+    connection: addMediaAddress(store, workspaceId, origin),
+  }),
   "chat.add": (store, { workspaceId, messages }) => ({
     messages: addToChat(store, workspaceId, messages),
   }),
