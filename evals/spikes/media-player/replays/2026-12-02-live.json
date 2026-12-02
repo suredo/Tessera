@@ -1,0 +1,142 @@
+[
+  {
+    "stage": "intent",
+    "answer": {
+      "kind": "create",
+      "interfacePart": "A video player",
+      "dataPart": "NASA launch videos",
+      "behaviorChange": true,
+      "lookOnly": false,
+      "targetsCurrentTool": false,
+      "language": "en",
+      "features": [
+        {
+          "name": "Video player",
+          "request": "A video player"
+        },
+        {
+          "name": "NASA launch videos",
+          "request": "with NASA launch videos"
+        }
+      ],
+      "profile": null,
+      "drawsCharts": false,
+      "usesFiles": false,
+      "connections": [],
+      "neededConnection": {
+        "service": "NASA Image and Video Library",
+        "purpose": "search NASA launch videos and play them in the player",
+        "name": "nasa-videos",
+        "origins": ["https://images-api.nasa.gov", "https://images-assets.nasa.gov"],
+        "auth": {
+          "kind": "none"
+        }
+      }
+    }
+  },
+  {
+    "stage": "intent",
+    "answer": {
+      "kind": "create",
+      "interfacePart": "A video player",
+      "dataPart": null,
+      "behaviorChange": true,
+      "lookOnly": false,
+      "targetsCurrentTool": false,
+      "language": "en",
+      "features": [
+        {
+          "name": "Video player",
+          "request": "A video player"
+        },
+        {
+          "name": "NASA launch videos",
+          "request": "with NASA launch videos"
+        }
+      ],
+      "profile": "search-results",
+      "drawsCharts": false,
+      "usesFiles": false,
+      "connections": [],
+      "neededConnection": {
+        "service": "NASA Image and Video Library",
+        "purpose": "search NASA launch videos and play them in the player",
+        "name": "nasa-videos",
+        "origins": ["https://images-api.nasa.gov", "https://images-assets.nasa.gov"],
+        "auth": {
+          "kind": "none"
+        }
+      }
+    }
+  },
+  {
+    "stage": "intent",
+    "answer": {
+      "kind": "create",
+      "interfacePart": "A video player",
+      "dataPart": null,
+      "behaviorChange": false,
+      "lookOnly": false,
+      "targetsCurrentTool": false,
+      "language": "en",
+      "features": [
+        {
+          "name": "Video player",
+          "request": "A video player"
+        },
+        {
+          "name": "NASA launch videos",
+          "request": "with NASA launch videos"
+        }
+      ],
+      "profile": null,
+      "drawsCharts": false,
+      "usesFiles": false,
+      "connections": [],
+      "neededConnection": {
+        "service": "NASA Image and Video Library",
+        "purpose": "search and list NASA launch videos to play in the player",
+        "name": "nasa-videos",
+        "origins": ["https://images-api.nasa.gov"],
+        "auth": {
+          "kind": "none"
+        }
+      }
+    }
+  },
+  {
+    "stage": "intent",
+    "answer": {
+      "kind": "create",
+      "interfacePart": "A video player",
+      "dataPart": "NASA launch videos",
+      "behaviorChange": false,
+      "lookOnly": false,
+      "targetsCurrentTool": false,
+      "language": "en",
+      "features": [
+        {
+          "name": "Video player",
+          "request": "A video player"
+        },
+        {
+          "name": "NASA launch videos",
+          "request": "with NASA launch videos"
+        }
+      ],
+      "profile": null,
+      "drawsCharts": false,
+      "usesFiles": false,
+      "connections": [],
+      "neededConnection": {
+        "service": "NASA Image and Video Library",
+        "purpose": "search and list NASA launch videos and play them in the player",
+        "name": "nasa-videos",
+        "origins": ["https://images-api.nasa.gov", "https://images-assets.nasa.gov"],
+        "auth": {
+          "kind": "none"
+        }
+      }
+    }
+  }
+]
