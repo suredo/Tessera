@@ -1,5 +1,9 @@
 # Documentation log
 
+## 2026-12-02
+
+* **Changed**: Decision [A110](decisions/decision-log.md), the owner's choice: Tessera offers to add the address a tool's player was blocked from, on the same site as its connection's, for the person to confirm; [ADR 0015](decisions/adr/0015-person-connections.md) and the [M4 roadmap](roadmap/m4-first-release.md) say so, its boundary check to come with the code. Recorded by `claude-code/claude-opus-5-5` at 2026-12-02T09:00:00Z.
+
 ## 2026-12-01
 
 * **Changed**: Generation knows a tool can play media from its connections (A109, issue 472, part 3): the [prompts](code/server/prompts.md)' connections part says a player streams from a listed connection's https address, creation counts only media from an address no connection reaches as impossible, and the [contracts](code/contracts/package.md)' connection offer names where a service serves its files as well as its API. Recorded by `claude-code/claude-opus-5-5` at 2026-12-01T12:00:00Z.
