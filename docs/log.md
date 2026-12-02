@@ -2,6 +2,8 @@
 
 ## 2026-12-02
 
+* **Changed**: The intent stage is asked to offer a service with where it keeps its files, not only its API (A109, [L-108](lessons/tessera-issues.md)): the rule moves from the offer's schema description into the [prompts](code/server/prompts.md)' `intent.md`, within its budget, and the [contracts](code/contracts/package.md) doc says so. The base rules now also say never to name an element or attribute at run time, which the static check already refused unstated ([L-109](lessons/tessera-issues.md)). Recorded by `claude-code/claude-opus-5-5` at 2026-12-02T06:00:00Z.
+
 * **Create**: The [NASA video player check](code/evals/media-player.md) and its [live report](../evals/reports/2026-12-02-media-player.md) (A109, issue 472): no tool played a video within the approved calls; the offer named NASA's files address in three of four tries, and the runs used 11 calls of the approved 10, both recorded as [L-108](lessons/tessera-issues.md); the report gives each stage's metrics, names the checks it didn't run, and explains its two repairs, one a prompt gap recorded as L-109. Recorded by `claude-code/claude-opus-5-5` at 2026-12-02T05:00:00Z.
 
 ## 2026-12-01
