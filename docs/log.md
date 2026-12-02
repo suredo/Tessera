@@ -2,7 +2,7 @@
 
 ## 2026-12-02
 
-* **Changed**: The intent stage is asked to offer a service with where it keeps its files, not only its API (A109, [L-108](lessons/tessera-issues.md)): the rule moves from the offer's schema description into the [prompts](code/server/prompts.md)' `intent.md`, within its budget, and the [contracts](code/contracts/package.md) doc says so. Recorded by `claude-code/claude-opus-5-5` at 2026-12-02T06:00:00Z.
+* **Changed**: The intent stage is asked to offer a service with where it keeps its files, not only its API (A109, [L-108](lessons/tessera-issues.md)): the rule moves from the offer's schema description into the [prompts](code/server/prompts.md)' `intent.md`, within its budget, and the [contracts](code/contracts/package.md) doc says so. The base rules now also say never to name an element or attribute at run time, which the static check already refused unstated ([L-109](lessons/tessera-issues.md)). Recorded by `claude-code/claude-opus-5-5` at 2026-12-02T06:00:00Z.
 
 ## 2026-12-01
 

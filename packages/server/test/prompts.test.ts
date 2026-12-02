@@ -759,7 +759,10 @@ describe("motion that answers the person is not a look (L-96)", () => {
 describe("the base rules steer what Tessera can verify (L-84, A60)", () => {
   it("GEN-06, A60: tells the model not to write as the tool starts, which the bridge refuses, and not to use Object.assign", () => {
     const base = partText("base");
-    expect(base).toContain("a property of an element or the page by a run-time name");
+    // Every name the static check wants written out, elements and attributes too (L-27, L-109).
+    expect(base).toContain(
+      "never name an element, an attribute, or a property of an element or the page at run time",
+    );
     expect(base).toContain("No `Object.assign`.");
     expect(base).toContain("Never write data while the tool starts");
     // The advice that only served the startup analysis is gone with it (A60).
