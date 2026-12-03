@@ -61,6 +61,12 @@ export type MountedTool = {
    */
   onEvent(listen: (event: MountEvent) => void): () => void;
   /**
+   * Calls `listen` with each https origin the tool's video or audio was blocked from, once per
+   * origin (A110), never for a tool mounted for a check; returns a way to stop. Only the page's
+   * word, as its code can reach its port: what to offer is the host's to decide.
+   */
+  onMediaBlocked(listen: (origin: string) => void): () => void;
+  /**
    * Asks the tool's page what it showed and what went wrong as it started, for the smoke check
    * (VER-02). It answers once its bridge calls have settled. Like a pong, the report is only the
    * page's word: the tool's own code can reach the port.
@@ -168,6 +174,7 @@ export function mountTool(
   const callListeners = new Set<(call: unknown) => void>();
   const interactionListeners = new Set<() => void>();
   const eventListeners = new Set<(event: MountEvent) => void>();
+  const mediaListeners = new Set<(origin: string) => void>();
   const reports = new Map<number, (report: unknown) => void>();
   let inspections = 0;
   // A check's question, answered by a report with its number, or refused after `timeoutMs`.
@@ -222,6 +229,7 @@ export function mountTool(
     listeners.clear();
     callListeners.clear();
     interactionListeners.clear();
+    mediaListeners.clear();
     channel.port1.close();
     frame.remove();
   };
@@ -253,6 +261,10 @@ export function mountTool(
       if (toolEvent) emit(toolEvent);
     } else if ("call" in data) {
       callListeners.forEach((listen) => listen(data.call));
+    } else if ("mediaBlocked" in data) {
+      const origin = (data as { mediaBlocked?: unknown }).mediaBlocked;
+      if (!checked && typeof origin === "string" && origin.startsWith("https://"))
+        mediaListeners.forEach((listen) => listen(origin));
     } else if ("report" in data) {
       const report = data["report"] as { id?: unknown } | null;
       const answer = typeof report?.id === "number" ? reports.get(report.id) : undefined;
@@ -315,6 +327,10 @@ export function mountTool(
           onEvent: (listen) => {
             eventListeners.add(listen);
             return () => eventListeners.delete(listen);
+          },
+          onMediaBlocked: (listen) => {
+            mediaListeners.add(listen);
+            return () => mediaListeners.delete(listen);
           },
           // Long enough for the frame's own wait for its first draw, up to 30 s on a cold browser,
           // and its size and settling after it (#337).

@@ -41,6 +41,12 @@ const CHECKS = `
     await wait(2500);
     return { done: "yes" };
   },
+  // A110: one video from an address its policy doesn't allow.
+  async block({ secure }) {
+    add(Object.assign(document.createElement("video"), { src: secure + "blocked", preload: "auto" }));
+    await wait(1500);
+    return { done: "yes" };
+  },
 `;
 
 let host: SandboxHost;
@@ -85,4 +91,43 @@ test("CNX-10: the same tool, mounted as one being checked is, loads nothing from
   const arrived = await playFrom(page, "checked");
   expect(arrived.secure).toEqual([]);
   expect(arrived.plain).toEqual([]);
+});
+
+test("CNX-11, A110: a video blocked from an https address is told to the host once, and never by a tool mounted for a check", async ({
+  page,
+}) => {
+  /** Mounts the tool with no outside media, as one being checked is or as the person's, and plays. */
+  const blockedFrom = async (checked: boolean) => {
+    await page.goto(`${host.url}/`);
+    await page.waitForFunction(() => "mountTool" in window);
+    await page.evaluate(async (checked) => {
+      const w = window as unknown as {
+        mountTool: (...args: unknown[]) => Promise<{
+          onMessage(listen: (message: unknown) => void): void;
+          onEvent(listen: (event: string) => void): void;
+          onMediaBlocked(listen: (origin: string) => void): void;
+        }>;
+        tool: unknown;
+        messages: unknown[];
+        events: string[];
+        blocked: string[];
+      };
+      w.messages = [];
+      w.events = [];
+      w.blocked = [];
+      const tool = await w.mountTool(document.body, "checked", location, undefined, {}, checked);
+      w.tool = tool;
+      tool.onMessage((message) => w.messages.push(message));
+      tool.onEvent((event) => w.events.push(event));
+      tool.onMediaBlocked((origin) => w.blocked.push(origin));
+    }, checked);
+    await collect(page, 1, 0);
+    await send(page, { check: "block", secure: host.httpsProbeUrl });
+    await collect(page, 2, 500);
+    return page.evaluate(() => (window as unknown as { blocked: string[] }).blocked);
+  };
+  expect(await blockedFrom(false)).toEqual([new URL(host.httpsProbeUrl!).origin]);
+  expect(await blockedFrom(true)).toEqual([]);
+  // Blocked both times: nothing reached the address.
+  expect(host.httpsProbeRequests).toEqual([]);
 });

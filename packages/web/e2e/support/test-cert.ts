@@ -31,8 +31,11 @@ const utcTime = (date: Date) =>
   tlv(0x17, Buffer.from(date.toISOString().replace(/[-:T]/g, "").slice(2, 14) + "Z"));
 const SHA256_WITH_RSA = sequence(oid("1.2.840.113549.1.1.11"), tlv(0x05));
 
-/** A key and a certificate, as PEM, for 127.0.0.1 and localhost. */
-export function testCertificate(): { key: string; cert: string } {
+/**
+ * A key and a certificate, as PEM, for 127.0.0.1 and localhost, and the other host names given,
+ * such as "*.media.test" for a test that maps them to this machine.
+ */
+export function testCertificate(names: readonly string[] = []): { key: string; cert: string } {
   const { publicKey, privateKey } = generateKeyPairSync("rsa", { modulusLength: 2048 });
   const name = sequence(set(sequence(oid("2.5.4.3"), tlv(0x0c, Buffer.from("localhost")))));
   const serial = randomBytes(8);
@@ -53,7 +56,11 @@ export function testCertificate(): { key: string; cert: string } {
           oid("2.5.29.17"),
           tlv(
             0x04,
-            sequence(tlv(0x82, Buffer.from("localhost")), tlv(0x87, Buffer.from([127, 0, 0, 1]))),
+            sequence(
+              tlv(0x82, Buffer.from("localhost")),
+              ...names.map((name) => tlv(0x82, Buffer.from(name))),
+              tlv(0x87, Buffer.from([127, 0, 0, 1])),
+            ),
           ),
         ),
       ),

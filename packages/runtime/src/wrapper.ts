@@ -209,12 +209,16 @@
             call?: unknown;
             report?: unknown;
             size?: unknown;
+            mediaBlocked?: unknown;
           };
           if (data && "pong" in data) hostPort?.postMessage({ instanceId, pong: data.pong });
           // The page's height, only the tool's word: the host bounds it (A89).
           else if (data && "size" in data) hostPort?.postMessage({ instanceId, size: data.size });
           else if (data && "report" in data)
             hostPort?.postMessage({ instanceId, report: data.report });
+          // An address its media was blocked from, only the tool's word (A110).
+          else if (data && "mediaBlocked" in data)
+            hostPort?.postMessage({ instanceId, mediaBlocked: data.mediaBlocked });
           else if (data && "call" in data) {
             const id = (data.call as { requestId?: unknown } | null)?.requestId;
             if (typeof id === "string") calls.add(id);

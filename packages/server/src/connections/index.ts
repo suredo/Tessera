@@ -8,6 +8,7 @@ export {
   takeBackWrites,
   writesAllowed,
 } from "./connections.ts";
+export { addMediaAddress, mediaAddressOffer, type MediaAddressOffer } from "./media-address.ts";
 export {
   ConnectionRefusal,
   recentRequests,

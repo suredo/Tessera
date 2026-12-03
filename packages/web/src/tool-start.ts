@@ -33,6 +33,11 @@ export type StartOptions = {
    * Without it, no file is saved.
    */
   askToSave?: (question: SaveQuestion) => Promise<boolean>;
+  /**
+   * Called with each https origin the running tool's video or audio was blocked from, once each
+   * (A110), for the app to ask the host what, if anything, to offer.
+   */
+  onMediaBlocked?: (origin: string) => void;
 };
 
 /** What the person is asked before a file a tool offers is saved (A81). */
@@ -123,7 +128,7 @@ export async function startTool(
   workspaceId: string,
   open: (runtime: ToolRuntime) => ReturnType<ToolRuntime["open"]>,
   signal: AbortSignal,
-  { onWrite, askToWrite, onConnectionUsed, askToSave, onWidth }: StartOptions = {},
+  { onWrite, askToWrite, onConnectionUsed, askToSave, onWidth, onMediaBlocked }: StartOptions = {},
   deps: StartDeps = defaults,
 ): Promise<boolean> {
   const { workspace, capabilities, uiWidth } = await deps.ask("workspaces.open", {
@@ -133,6 +138,12 @@ export async function startTool(
   onWidth?.(uiWidth);
   const tool = await open(runtime);
   if (signal.aborted) return false;
+  if (onMediaBlocked) {
+    const stop = tool.onMediaBlocked((origin) => {
+      if (!signal.aborted) onMediaBlocked(origin);
+    });
+    signal.addEventListener("abort", stop, { once: true });
+  }
   const data = deps.serverData(workspaceId);
   deps.serveBridge(tool, {
     capabilities,
