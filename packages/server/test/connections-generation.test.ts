@@ -124,6 +124,8 @@ describe("a request that may use a connection (CAP-02, A66, A74)", () => {
     expect(calls[1]!.system).toContain(
       "Video or audio the answer names plays straight from a listed connection's https address",
     );
+    // And files on another address of the same site aren't left out: Tessera offers that address (A110).
+    expect(calls[1]!.system).toContain("never list playing them in leftOut");
     for (const call of calls) {
       expect(`${call.system}${call.prompt}`).not.toContain(KEY);
     }
