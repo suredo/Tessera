@@ -133,7 +133,9 @@ describe("migrating real data (ENG-18)", () => {
 
   it("ENG-18, APP-04: migrates a schema 8 database to descriptions, keeping every row, with none described", async () => {
     const root = folderFromFixture("schema-8.sql");
-    const folder = await openDataFolder(root);
+    // Opened when the fixture was written: its saved tool went to the trash on 2026-11-04, and a
+    // later clock would empty it after 30 days (DATA-09), so the test would fail with time (ENG-20).
+    const folder = await openDataFolder(root, { now: () => new Date("2026-11-05T00:00:00.000Z") });
     expect(folder.migrated[0]).toBe(9);
     expect(backups(root)).toHaveLength(1);
     expect(getWorkspace(folder, "0b6c2d1e-3f4a-4b5c-8d6e-7f8091a2b3c4")).toMatchObject({
