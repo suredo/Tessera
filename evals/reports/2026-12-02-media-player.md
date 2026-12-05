@@ -4,7 +4,7 @@ title: "NASA video player: live check"
 description: "After A109, the real pipeline offered NASA's files address in three of five offers. The first runs' one finished tool couldn't play, and they used eleven calls of the approved ten. On 2026-12-05, with the intent prompt's fix (#477) and Tessera's offer of a blocked address (A110, #479), a NASA player played a NASA video in three calls of a new ten."
 tags: [reports, generation, connections, runtime]
 status: stable
-generated: { by: claude-code/claude-opus-5-5, at: 2026-12-05T16:30:00Z }
+generated: { by: claude-code/claude-opus-5-5, at: 2026-12-05T17:30:00Z }
 ---
 
 # NASA video player: live check, 2026-12-02
@@ -78,6 +78,20 @@ The owner approved a new 10 calls for a rerun after the intent prompt asked for 
 
 The ledger has the same 3 calls as the summary, and nothing was in flight at the end. Intent took 3.6 s and 3.2 s; create took 33.2 s. The same limits as before apply: the checks written from the request were off, and the person's wait wasn't timed.
 
+Run 3's metrics, from its ledger, as for runs 1 and 2:
+
+| Stage | Calls | Failed | Refused by the cap | Usage nobody reported | p50 model time | p95 model time | Input tokens (cached) | Output tokens |
+| --- | --- | --- | --- | --- | --- | --- | --- | --- |
+| intent | 2 | 0 | 0 | 0 | 3.2 s | 3.6 s | 15,804 (7,052) | 1,213 |
+| create | 1 | 0 | 0 | 0 | 33.2 s | 33.2 s | 11,003 (0) | 5,695 |
+
+Of the requests that made a tool, one:
+- It needed no repair.
+- It passed the host's checks at the first try.
+- It passed staging at the first try.
+
+Speed against `OBS-04` stays unmeasured, for the same reason as before.
+
 **What it shows:** with A110, a tool whose offer misses the files address still plays, once the person adds the one address Tessera offers on the connection's own site. The prompt's fix alone isn't enough. The tool's hedged reply ("may not work") is now often wrong, and could say instead that Tessera will ask to add the address. That's a candidate change, not made here.
 
 ## Cost
@@ -126,4 +140,4 @@ Either would need its own small decision and a rerun under a new budget. The own
 
 ## Evidence
 
-The run folders are in `test-output/evals/` (ignored by git, ENG-10): `media-player-live-2026-12-02T03-36-38-679Z` (run 1) and `media-player-live-2026-12-02T03-41-26-640Z` (run 2). Each has the ledger, the requests log, `report.json`, the screenshots and both Tessera data folders.
+The run folders are in `test-output/evals/` (ignored by git, ENG-10): `media-player-live-2026-12-02T03-36-38-679Z` (run 1), `media-player-live-2026-12-02T03-41-26-640Z` (run 2), `media-player-dry-run-2026-12-05T15-35-14-247Z` (run 3's rehearsal) and `media-player-live-2026-12-05T15-43-30-883Z` (run 3). Run 3's has `report.json`, `harness/ledger.jsonl`, `harness/requests.jsonl`, its Tessera's data folder, and the screenshots `attempt-1-offer.png` (the connection offered), `attempt-1-tool.png` (the tool made), `attempt-1-address-offer.png` (Tessera's offer of the blocked address) and `attempt-1-played.png` (the video playing, with the notice of the added address). Each has the ledger, the requests log, `report.json`, the screenshots and both Tessera data folders.
