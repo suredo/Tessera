@@ -2,6 +2,8 @@
 
 ## 2026-12-05
 
+* **Changed**: The [NASA video player check](code/evals/media-player.md)'s [report](../evals/reports/2026-12-02-media-player.md) gains run 3: after #477 and A110, a NASA player played a NASA video in three calls of a new ten, through Tessera's offer of the blocked address; the script adds that offer as a person would, its rehearsal meets it, and [L-108](lessons/tessera-issues.md) is now a risk reduced. Recorded by `claude-code/claude-opus-5-5` at 2026-12-05T16:30:00Z.
+
 * **Changed**: The schema-8 migration test opens its fixture at the time the fixture was written, as the trash empties a saved tool after 30 days (`DATA-09`) and its tool went there on 2026-11-04: from 2026-12-04 the test failed on every run ([storage](code/server/storage.md)). Recorded by `claude-code/claude-opus-5-5` at 2026-12-05T17:00:00Z.
 
 ## 2026-12-02

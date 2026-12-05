@@ -1,11 +1,12 @@
 // Docs: docs/code/evals/media-player.md
-// LIVE only with --live --approved-cap 7. The owner approved 10 calls on 2026-12-02; a first run
-// used 3 before a fault in this script stopped it, and the owner approved a rerun within the 7 left.
+// LIVE only with --live --approved-cap 10. The owner approved 10 calls on 2026-12-02 for this run,
+// after the intent prompt's fix (#477) and Tessera's offer of a blocked address (A110, #479). The
+// first runs, with their own budget, are in evals/reports/2026-12-02-media-player.md.
 // Does a request for a NASA video player now make a tool that plays a NASA video (A109, #472)?
 // The whole path in Chrome: the request, the connection Tessera offers (with NASA's file address),
 // adding it, the tool made through the real pipeline and staging, and a video playing in it.
 //   node evals/spikes/media-player/run.ts --dry-run                (canned answers, no cost)
-//   node evals/spikes/media-player/run.ts --live --approved-cap 7   (the real CLI)
+//   node evals/spikes/media-player/run.ts --live --approved-cap 10  (the real CLI)
 import fs from "node:fs";
 import path from "node:path";
 import { pathToFileURL } from "node:url";
@@ -57,9 +58,9 @@ async function startTessera(
 import { startHarness, type RunMode } from "../../src/index.ts";
 import { liveClaudeProvider, runFolder, runModeFrom } from "../cli-contract/claude-cli.ts";
 
-/** The approved run (ENG-07): two attempts at most, within the seven calls left of the ten approved. */
+/** The approved run (ENG-07): two attempts at most, within ten calls in all. */
 export const PLAN = {
-  callCap: 7,
+  callCap: 10,
   attempts: 2,
   request: "A video player with NASA launch videos",
   /** Where NASA's library serves its files, which the offer must name (A109). */
@@ -89,7 +90,9 @@ const offer: ConnectionOffer = {
   service: "the NASA Image and Video Library",
   purpose: "search NASA launch videos and play them",
   name: "nasa",
-  origins: ["https://images-api.nasa.gov", PLAN.filesOrigin],
+  // Only the API's, as the live offer that missed the files address (L-108): the rehearsal then
+  // meets Tessera's offer of the address the player is blocked from (A110).
+  origins: ["https://images-api.nasa.gov"],
   auth: { kind: "none" },
 };
 const sample = (body: unknown) => ({
@@ -108,11 +111,8 @@ const player: Creation = {
       'const list = document.getElementById("list");',
       'const video = document.getElementById("player");',
       'const status = document.getElementById("status");',
-      "async function play(href) {",
-      '  const files = await tessera.call("connection.request", { connection: "nasa", method: "GET", origin: "https://images-assets.nasa.gov", path: new URL(href).pathname });',
-      "  const mp4 = JSON.parse(files.body).find((file) => /~(mobile|small|orig)\\.mp4$/.test(file));",
-      '  if (!mp4) { status.textContent = "No video file."; return; }',
-      '  video.src = mp4.replace("http://", "https://");',
+      "function play(id) {",
+      '  video.src = "https://images-assets.nasa.gov/video/" + id + "/" + id + "~orig.mp4";',
       "}",
       "async function load() {",
       '  const answer = await tessera.call("connection.request", { connection: "nasa", method: "GET", path: "/search?q=launch&media_type=video" });',
@@ -120,7 +120,7 @@ const player: Creation = {
       '    const button = document.createElement("button");',
       '    button.type = "button";',
       "    button.textContent = item.data[0].title;",
-      '    button.addEventListener("click", () => play(item.href));',
+      '    button.addEventListener("click", () => play(item.data[0].nasa_id));',
       '    const row = document.createElement("li");',
       "    row.append(button);",
       "    list.append(row);",
@@ -144,9 +144,6 @@ const player: Creation = {
             ],
           },
         }),
-        "/video/launch-1/collection.json": sample([
-          "https://images-assets.nasa.gov/video/launch-1/launch-1~mobile.mp4",
-        ]),
       },
     },
   },
@@ -167,6 +164,8 @@ type Attempt = {
   offerOrigins: string[];
   filesOriginOffered: boolean;
   toolMade: boolean;
+  /** Whether Tessera offered to add the address the player was blocked from, and it was added (A110). */
+  addressAdded: boolean;
   videoSource: string | null;
   played: boolean;
   playedSeconds: number;
@@ -181,6 +180,7 @@ async function attempt(provider: Provider, folder: string, index: number): Promi
     offerOrigins: [],
     filesOriginOffered: false,
     toolMade: false,
+    addressAdded: false,
     videoSource: null,
     played: false,
     playedSeconds: 0,
@@ -236,7 +236,19 @@ async function attempt(provider: Provider, folder: string, index: number): Promi
     // A video playing: one already given a source, or the first item's, picked as a person would.
     const deadline = Date.now() + PLAN.playMs;
     let clicked = 0;
+    const addAddress = page.getByRole("button", { name: en["mediaOffer.add"] });
     while (Date.now() < deadline) {
+      // Tessera offers the address the player was blocked from (A110): added as a person would,
+      // then the tool starts again, in a frame of its own.
+      if (!result.addressAdded && (await addAddress.isVisible().catch(() => false))) {
+        await shot(page, "address-offer");
+        await addAddress.click();
+        result.addressAdded = true;
+        await page.waitForTimeout(3000);
+        frame = toolFrame(page) ?? frame;
+        clicked = 0;
+        continue;
+      }
       // Run in the tool's page, as text: the evals have no browser types.
       const state = await frame
         .evaluate<{ source: string; time: number } | null>(
