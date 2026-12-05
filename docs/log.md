@@ -1,5 +1,9 @@
 # Documentation log
 
+## 2026-12-05
+
+* **Changed**: The schema-8 migration test opens its fixture at the time the fixture was written, as the trash empties a saved tool after 30 days (`DATA-09`) and its tool went there on 2026-11-04: from 2026-12-04 the test failed on every run ([storage](code/server/storage.md)). Recorded by `claude-code/claude-opus-5-5` at 2026-12-05T17:00:00Z.
+
 ## 2026-12-02
 
 * **Changed**: Tessera offers to add the address a tool's player was blocked from (A110, issue 472): the [runtime](code/runtime/package.md) tells the host of a blocked video's address, never from a check; the [connections](code/server/connections.md) offer and add it only on the connection's own site, through two [host actions](code/server/host-api.md) in the [contracts](code/contracts/package.md); the [web app](code/web/package.md) shows the card. The [threat model](spec/threat-model.md) gains `CNX-11`, A110 and ADR 0015 no longer say pending, and the server takes `tldts` 7.5.4, its core pinned. Recorded by `claude-code/claude-opus-5-5` at 2026-12-02T12:00:00Z.
