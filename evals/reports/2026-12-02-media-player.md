@@ -1,17 +1,19 @@
 ---
 type: Evaluation Report
 title: "NASA video player: live check"
-description: "After A109, the real pipeline offered NASA's files address in three of four offers, and the one tool it finished searched NASA's library but couldn't play, honestly, as its offer lacked that address; the approved ten calls ran out before a second tool, and the runs used eleven, one over."
+description: "After A109, the real pipeline offered NASA's files address in three of five offers. The first runs' one finished tool couldn't play, and they used eleven calls of the approved ten. On 2026-12-05, with the intent prompt's fix (#477) and Tessera's offer of a blocked address (A110, #479), a NASA player played a NASA video in three calls of a new ten."
 tags: [reports, generation, connections, runtime]
 status: stable
-generated: { by: claude-code/claude-opus-5-5, at: 2026-12-02T10:00:00Z }
+generated: { by: claude-code/claude-opus-5-5, at: 2026-12-05T16:30:00Z }
 ---
 
 # NASA video player: live check, 2026-12-02
 
 The question: once A109 is delivered (#473, #474, #475), does a request for a NASA video player make a tool that plays a NASA video? The script, [`evals/spikes/media-player/run.ts`](../spikes/media-player/run.ts), drives the whole path in Chrome on a Tessera of its own: the request, the connection Tessera offers, adding it, the tool made through the real pipeline and staging, and a video playing in it. The owner approved 10 calls on 2026-12-02 (ENG-07).
 
-**Result: not yet.** No tool played a NASA video within the approved calls. The sandbox side holds: the rehearsal's canned player, built on the same connection, played a real NASA video. The gap is the offer: the model doesn't always name the address NASA serves its files from, and without it a tool can't play.
+**Result, 2026-12-05: a NASA player played a NASA video,** in three calls of a new budget of ten ([run 3](#run-3-after-the-fixes-2026-12-05-3-calls)). It got there through Tessera's offer of the blocked address (A110): the model's offer again named only NASA's API.
+
+**The first runs, 2026-12-02: not yet.** No tool played a NASA video within the approved calls. The sandbox side holds: the rehearsal's canned player, built on the same connection, played a real NASA video. The gap is the offer: the model doesn't always name the address NASA serves its files from, and without it a tool can't play.
 
 ## What ran, and what didn't
 
@@ -59,6 +61,25 @@ The four offers are kept as an offline replay (`evals/spikes/media-player/replay
 
 Whether the revised prompt (#477) makes the model name it every time is the rerun's question, on a budget for the owner.
 
+## Run 3: after the fixes, 2026-12-05 (3 calls)
+
+The owner approved a new 10 calls for a rerun after the intent prompt asked for the files' address (#477) and Tessera offered a blocked address (A110, #479). The script now adds that offer as a person would. Its free rehearsal met it too: the canned offer names only the API's address, and the canned player was blocked, offered, added and played, 2.98 s in.
+
+| Step | What happened |
+| --- | --- |
+| Offer | Named only `https://images-api.nasa.gov`. The prompt's fix didn't take this time, so 3 of 5 live offers in all named the files address. |
+| Tool | Made at the first try: intent, intent, create, with no repair. It searched NASA's library ("20 videos for rocket launch") and had a player. Its reply said playing "may not work", as its connection lacked the files address. |
+| A110 | Asked to play TROPICS Rocket Launch, its video was blocked from `images-assets.nasa.gov`. Tessera offered: "Let NASA Launch Videos play from images-assets.nasa.gov?". The script added the address, and the notice said "Added images-assets.nasa.gov to your connection nasa-videos". |
+| Played | The restarted tool played `…TROPICS_Rocket_Launch…~medium.mp4`, 0.82 s in when measured. |
+
+| Calls | Input tokens (cached) | Output tokens | Model time | Cost |
+| --- | --- | --- | --- | --- |
+| 2 intent, 1 create | 26,807 (7,052) | 6,908 | 40.0 s | $0.10 |
+
+The ledger has the same 3 calls as the summary, and nothing was in flight at the end. Intent took 3.6 s and 3.2 s; create took 33.2 s. The same limits as before apply: the checks written from the request were off, and the person's wait wasn't timed.
+
+**What it shows:** with A110, a tool whose offer misses the files address still plays, once the person adds the one address Tessera offers on the connection's own site. The prompt's fix alone isn't enough. The tool's hedged reply ("may not work") is now often wrong, and could say instead that Tessera will ask to add the address. That's a candidate change, not made here.
+
 ## Cost
 
 | Run | Calls | Input tokens (cached) | Output tokens | Model time | Cost |
@@ -95,13 +116,13 @@ Of the requests that made a tool, one (run 2, attempt 1):
    - an in-flight call left after Tessera stopped, which made the summary wrong (noted: a later run counts the ledger);
    - the remaining cap worked out from the summary (noted).
 
-## What would close the gap
+## What would close the gap (as written on 2026-12-02)
 
 Not decided here; for the owner:
 - Show the files address in the offer more reliably, for example by naming it in the prompt's connection rules and not only in the schema's description, within the intent budget.
 - When a tool finds a file it can't reach, let Tessera offer to add that address to the connection, as it offers a connection (A104).
 
-Either would need its own small decision and a rerun under a new budget.
+Either would need its own small decision and a rerun under a new budget. The owner chose both on 2026-12-02 (#477, A110 and #479), and run 3 is that rerun.
 
 ## Evidence
 
