@@ -1,5 +1,9 @@
 # Documentation log
 
+## 2026-12-06
+
+* **Changed**: Added T18 Video player to the [catalogue](testing/app-catalogue.md), [M4 set](testing/milestone-sets.md) and [roadmap](roadmap/m4-first-release.md) and reconciled its approved 20-call cap in the [budgets](roadmap/budgets.md) ([#483](https://github.com/suredo/Tessera/issues/483)). Recorded by `codex/gpt-6` at 2026-12-06T05:45:51Z and `claude-code/claude-opus-5-5` at 2026-12-06T06:30:00Z.
+
 ## 2026-12-05
 
 * **Changed**: A tool whose connection lacks its files' address no longer says playing "may not work" ([prompts](code/server/prompts.md)): the connections part says files on another address of the same site play once Tessera asks to add it (A110), and never to list that as left out. Recorded by `claude-code/claude-opus-5-5` at 2026-12-05T18:30:00Z.
